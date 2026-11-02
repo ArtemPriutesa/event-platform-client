@@ -17,6 +17,8 @@ import ua.education.eventplatform.presentation.screen.SplashScreen
 import ua.education.eventplatform.presentation.screen.onboarding.OnboardingEffect
 import ua.education.eventplatform.presentation.screen.onboarding.OnboardingPagerScreen
 import ua.education.eventplatform.presentation.screen.onboarding.OnboardingViewModel
+import ua.education.eventplatform.presentation.screen.auth.AuthEffect
+import ua.education.eventplatform.presentation.screen.auth.AuthViewModel
 
 @Composable
 fun NavigationHost() {
@@ -61,13 +63,20 @@ fun NavigationHost() {
             )
         }
         composable<Screen.Auth> {
-            AuthScreen(
-                onLoginSuccess = {
-                    navController.navigate(Screen.Main) {
-                        popUpTo<Screen.Auth> { inclusive = true }
+            val authViewModel = koinViewModel<AuthViewModel>()
+            val state by authViewModel.state.collectAsState()
+
+            LaunchedEffect(authViewModel) {
+                authViewModel.effects.collect { effect ->
+                    when (effect) {
+                        AuthEffect.NavigateToMain -> navController.navigate(Screen.Main) {
+                            popUpTo<Screen.Auth> { inclusive = true }
+                        }
                     }
                 }
-            )
+            }
+
+            AuthScreen(state = state, onIntent = authViewModel::onIntent)
         }
         composable<Screen.Main> {
             MainScreen()

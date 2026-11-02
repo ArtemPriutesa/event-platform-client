@@ -13,4 +13,15 @@
     <string name="auth_password_label">Пароль</string>
     <string name="auth_login_button">Увійти</string>
     <string name="auth_register_button">Зареєструватися</string>
+    <string name="auth_sign_in_title">З поверненням!</string>
+    <string name="auth_signup_title">Створіть акаунт</string>
+    <string name="auth_tab_login">Увійти</string>
+    <string name="auth_tab_register">Реєстрація</string>
+    <string name="auth_name_label">Ваше ім’я</string>
+    <string name="auth_create_account">Створити акаунт</string>
+    <string name="auth_switch_to_register">Ще не маєте акаунту?</string>
+    <string name="auth_switch_to_login">Вже маєте акаунт?</string>
+    <string name="auth_error_required">Обов’язкове поле</string>
+    <string name="auth_error_email">Введіть коректну адресу електронної пошти</string>
+    <string name="auth_error_password_length">Пароль має містити щонайменше 8 символів</string>
 </resources>

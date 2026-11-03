@@ -1,4 +1,4 @@
-package ua.education.eventplatform.presentation.screen
+package ua.education.eventplatform.presentation.screen.auth
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import eventplatform.shared.generated.resources.Res
 import eventplatform.shared.generated.resources.auth_create_account
@@ -48,9 +49,6 @@ import eventplatform.shared.generated.resources.auth_switch_to_register
 import eventplatform.shared.generated.resources.auth_tab_login
 import eventplatform.shared.generated.resources.auth_tab_register
 import org.jetbrains.compose.resources.stringResource
-import ua.education.eventplatform.presentation.screen.auth.AuthFieldError
-import ua.education.eventplatform.presentation.screen.auth.AuthIntent
-import ua.education.eventplatform.presentation.screen.auth.AuthState
 
 @Composable
 fun AuthScreen(
@@ -207,7 +205,7 @@ private fun AuthField(
         onValueChange = onValueChange,
         label = { Text(label) },
         singleLine = true,
-        visualTransformation = if (password) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
+        visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         isError = error != null,

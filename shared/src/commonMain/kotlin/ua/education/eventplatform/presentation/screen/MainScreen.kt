@@ -15,10 +15,6 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import ua.education.eventplatform.presentation.navigation.MainTab
 import ua.education.eventplatform.presentation.screen.main.HomeScreen
@@ -27,9 +23,7 @@ import ua.education.eventplatform.presentation.screen.main.SearchScreen
 import ua.education.eventplatform.presentation.screen.main.TicketsScreen
 
 @Composable
-fun MainScreen() {
-    var currentTab by remember { mutableStateOf<MainTab>(MainTab.Home) }
-
+fun MainScreen(currentTab: MainTab, onTabSelected: (MainTab) -> Unit) {
     val tabs = listOf(
         Triple(MainTab.Home, Icons.Default.Home, "Головна"),
         Triple(MainTab.Search, Icons.Default.Search, "Пошук"),
@@ -44,7 +38,7 @@ fun MainScreen() {
                 tabs.forEach { (tab, icon, label) ->
                     NavigationBarItem(
                         selected = currentTab == tab,
-                        onClick = { currentTab = tab },
+                        onClick = { onTabSelected(tab) },
                         icon = { Icon(imageVector = icon, contentDescription = label) },
                         label = { Text(label) }
                     )

@@ -1,27 +1,31 @@
 package ua.education.eventplatform.presentation.navigation
 
 import kotlinx.serialization.Serializable
+import androidx.navigation3.runtime.NavKey
 
 @Serializable
-sealed interface Screen {
+sealed interface AppRoute : NavKey
+
+@Serializable
+sealed interface Screen : AppRoute {
     @Serializable
     data object Splash : Screen
     @Serializable
     data object Onboarding : Screen
     @Serializable
     data object Auth : Screen
-    @Serializable
-    data object Main : Screen
 }
 
 @Serializable
-sealed class MainTab(val title: String) {
+sealed interface MainTab : AppRoute {
+    val title: String
+
     @Serializable
-    data object Home : MainTab("Main")
+    data object Home : MainTab { override val title = "Main" }
     @Serializable
-    data object Search : MainTab("Search")
+    data object Search : MainTab { override val title = "Search" }
     @Serializable
-    data object Tickets : MainTab("Tickets")
+    data object Tickets : MainTab { override val title = "Tickets" }
     @Serializable
-    data object Profile : MainTab("Profile")
+    data object Profile : MainTab { override val title = "Profile" }
 }

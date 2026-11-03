@@ -4,82 +4,96 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.rememberNavController
-import kotlinx.coroutines.flow.collect
+import androidx.navigation3.runtime.NavKey
+import androidx.navigation3.runtime.entryProvider
+import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.ui.NavDisplay
+import androidx.savedstate.serialization.SavedStateConfiguration
+import kotlinx.serialization.modules.SerializersModule
+import kotlinx.serialization.modules.polymorphic
+import kotlinx.serialization.modules.subclass
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import ua.education.eventplatform.domain.usecase.IsOnboardingCompletedUseCase
-import ua.education.eventplatform.presentation.screen.AuthScreen
 import ua.education.eventplatform.presentation.screen.MainScreen
 import ua.education.eventplatform.presentation.screen.SplashScreen
+import ua.education.eventplatform.presentation.screen.auth.AuthEffect
+import ua.education.eventplatform.presentation.screen.auth.AuthScreen
+import ua.education.eventplatform.presentation.screen.auth.AuthViewModel
 import ua.education.eventplatform.presentation.screen.onboarding.OnboardingEffect
 import ua.education.eventplatform.presentation.screen.onboarding.OnboardingPagerScreen
 import ua.education.eventplatform.presentation.screen.onboarding.OnboardingViewModel
-import ua.education.eventplatform.presentation.screen.auth.AuthEffect
-import ua.education.eventplatform.presentation.screen.auth.AuthViewModel
+
+private val navigationStateConfiguration = SavedStateConfiguration {
+    serializersModule = SerializersModule {
+        polymorphic(NavKey::class) {
+            subclass(AppRoute::class, AppRoute.serializer())
+        }
+    }
+}
 
 @Composable
 fun NavigationHost() {
-    val navController = rememberNavController()
+    val backStack = rememberNavBackStack(navigationStateConfiguration, Screen.Splash)
     val isOnboardingCompleted: IsOnboardingCompletedUseCase = koinInject()
 
-    NavHost(
-        navController = navController,
-        startDestination = Screen.Splash
-    ) {
-        composable<Screen.Splash> {
-            SplashScreen(
-                onSplashFinished = {
-                    val destination = if (isOnboardingCompleted()) {
-                        Screen.Auth
-                    } else {
-                        Screen.Onboarding
+    NavDisplay(
+        backStack = backStack,
+        onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
+        entryProvider = entryProvider {
+            entry<Screen.Splash> {
+                SplashScreen(
+                    onSplashFinished = {
+                        backStack.replaceRoot(
+                            if (isOnboardingCompleted()) Screen.Auth else Screen.Onboarding
+                        )
                     }
-                    navController.navigate(destination) {
-                        popUpTo<Screen.Splash> { inclusive = true }
-                    }
-                }
-            )
-        }
-        composable<Screen.Onboarding> {
-            val onboardingViewModel = koinViewModel<OnboardingViewModel>()
-            val state by onboardingViewModel.state.collectAsState()
+                )
+            }
+            entry<Screen.Onboarding> {
+                val onboardingViewModel = koinViewModel<OnboardingViewModel>()
+                val state by onboardingViewModel.state.collectAsState()
 
-            LaunchedEffect(onboardingViewModel) {
-                onboardingViewModel.effects.collect { effect ->
-                    when (effect) {
-                        OnboardingEffect.NavigateToAuth -> navController.navigate(Screen.Auth) {
-                            popUpTo<Screen.Onboarding> { inclusive = true }
+                LaunchedEffect(onboardingViewModel) {
+                    onboardingViewModel.effects.collect { effect ->
+                        when (effect) {
+                            OnboardingEffect.NavigateToAuth -> backStack.replaceRoot(Screen.Auth)
                         }
                     }
                 }
+
+                OnboardingPagerScreen(state = state, onIntent = onboardingViewModel::onIntent)
             }
+            entry<Screen.Auth> {
+                val authViewModel = koinViewModel<AuthViewModel>()
+                val state by authViewModel.state.collectAsState()
 
-            OnboardingPagerScreen(
-                state = state,
-                onIntent = onboardingViewModel::onIntent,
-            )
-        }
-        composable<Screen.Auth> {
-            val authViewModel = koinViewModel<AuthViewModel>()
-            val state by authViewModel.state.collectAsState()
-
-            LaunchedEffect(authViewModel) {
-                authViewModel.effects.collect { effect ->
-                    when (effect) {
-                        AuthEffect.NavigateToMain -> navController.navigate(Screen.Main) {
-                            popUpTo<Screen.Auth> { inclusive = true }
+                LaunchedEffect(authViewModel) {
+                    authViewModel.effects.collect { effect ->
+                        when (effect) {
+                            AuthEffect.NavigateToMain -> backStack.replaceRoot(MainTab.Home)
                         }
                     }
                 }
-            }
 
-            AuthScreen(state = state, onIntent = authViewModel::onIntent)
+                AuthScreen(state = state, onIntent = authViewModel::onIntent)
+            }
+            entry<MainTab> { tab ->
+                MainScreen(
+                    currentTab = tab,
+                    onTabSelected = { selectedTab ->
+                        if (selectedTab != tab) {
+                            backStack.removeLastOrNull()
+                            backStack.add(selectedTab)
+                        }
+                    }
+                )
+            }
         }
-        composable<Screen.Main> {
-            MainScreen()
-        }
-    }
+    )
+}
+
+private fun MutableList<NavKey>.replaceRoot(route: NavKey) {
+    clear()
+    add(route)
 }

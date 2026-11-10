@@ -101,49 +101,9 @@ fun AuthScreen(
 
             Spacer(Modifier.height(24.dp))
             if (isRegistering) {
-                AuthField(
-                    value = state.name,
-                    onValueChange = { onIntent(AuthIntent.NameChanged(it)) },
-                    label = stringResource(Res.string.auth_name_label),
-                    error = state.nameError,
-                    onNext = { passwordFocusRequester.requestFocus() }
-                )
-                Spacer(Modifier.height(14.dp))
-            }
-            AuthField(
-                value = state.email,
-                onValueChange = { onIntent(AuthIntent.EmailChanged(it)) },
-                label = stringResource(Res.string.auth_email_label),
-                error = state.emailError,
-                keyboardType = KeyboardType.Email,
-                onNext = { passwordFocusRequester.requestFocus() }
-            )
-            Spacer(Modifier.height(14.dp))
-            AuthField(
-                value = state.password,
-                onValueChange = { onIntent(AuthIntent.PasswordChanged(it)) },
-                label = stringResource(Res.string.auth_password_label),
-                password = true,
-                error = state.passwordError,
-                modifier = Modifier.focusRequester(passwordFocusRequester),
-                onDone = { onIntent(AuthIntent.Submit) }
-            )
-            Spacer(Modifier.height(24.dp))
-
-            Button(
-                onClick = { onIntent(AuthIntent.Submit) },
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-                shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.primary,
-                    contentColor = colors.onPrimary
-                )
-            ) {
-                Text(
-                    stringResource(if (isRegistering) Res.string.auth_create_account else Res.string.auth_login_button),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
+                RegisterForm(state, passwordFocusRequester, onIntent)
+            } else {
+                LoginForm(state, passwordFocusRequester, onIntent)
             }
 
             Spacer(Modifier.height(12.dp))
@@ -164,6 +124,83 @@ fun AuthScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LoginForm(
+    state: AuthState,
+    passwordFocusRequester: FocusRequester,
+    onIntent: (AuthIntent) -> Unit
+) {
+    AuthField(
+        value = state.email,
+        onValueChange = { onIntent(AuthIntent.EmailChanged(it)) },
+        label = stringResource(Res.string.auth_email_label),
+        error = state.emailError,
+        keyboardType = KeyboardType.Email,
+        onNext = { passwordFocusRequester.requestFocus() }
+    )
+    Spacer(Modifier.height(14.dp))
+    AuthField(
+        value = state.password,
+        onValueChange = { onIntent(AuthIntent.PasswordChanged(it)) },
+        label = stringResource(Res.string.auth_password_label),
+        password = true,
+        error = state.passwordError,
+        modifier = Modifier.focusRequester(passwordFocusRequester),
+        onDone = { onIntent(AuthIntent.Submit) }
+    )
+    Spacer(Modifier.height(24.dp))
+    AuthSubmitButton(text = stringResource(Res.string.auth_login_button), onClick = { onIntent(AuthIntent.Submit) })
+}
+
+@Composable
+private fun RegisterForm(
+    state: AuthState,
+    passwordFocusRequester: FocusRequester,
+    onIntent: (AuthIntent) -> Unit
+) {
+    AuthField(
+        value = state.name,
+        onValueChange = { onIntent(AuthIntent.NameChanged(it)) },
+        label = stringResource(Res.string.auth_name_label),
+        error = state.nameError,
+        onNext = { passwordFocusRequester.requestFocus() }
+    )
+    Spacer(Modifier.height(14.dp))
+    AuthField(
+        value = state.email,
+        onValueChange = { onIntent(AuthIntent.EmailChanged(it)) },
+        label = stringResource(Res.string.auth_email_label),
+        error = state.emailError,
+        keyboardType = KeyboardType.Email,
+        onNext = { passwordFocusRequester.requestFocus() }
+    )
+    Spacer(Modifier.height(14.dp))
+    AuthField(
+        value = state.password,
+        onValueChange = { onIntent(AuthIntent.PasswordChanged(it)) },
+        label = stringResource(Res.string.auth_password_label),
+        password = true,
+        error = state.passwordError,
+        modifier = Modifier.focusRequester(passwordFocusRequester),
+        onDone = { onIntent(AuthIntent.Submit) }
+    )
+    Spacer(Modifier.height(24.dp))
+    AuthSubmitButton(text = stringResource(Res.string.auth_create_account), onClick = { onIntent(AuthIntent.Submit) })
+}
+
+@Composable
+private fun AuthSubmitButton(text: String, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Button(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().height(56.dp),
+        shape = RoundedCornerShape(50),
+        colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary)
+    ) {
+        Text(text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
     }
 }
 

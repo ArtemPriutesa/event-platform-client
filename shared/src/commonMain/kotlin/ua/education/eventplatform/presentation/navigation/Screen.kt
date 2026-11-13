@@ -4,28 +4,90 @@ import kotlinx.serialization.Serializable
 import androidx.navigation3.runtime.NavKey
 
 @Serializable
-sealed interface AppRoute : NavKey
-
-@Serializable
-sealed interface Screen : AppRoute {
+sealed interface Screen : NavKey {
+    // === Базова авторизація та старт ===
     @Serializable
     data object Splash : Screen
+
     @Serializable
     data object Onboarding : Screen
+
     @Serializable
     data object Auth : Screen
+
+    // Головний екран з вкладками (Bottom Navigation)
+    @Serializable
+    data object Main : Screen
+
+    // === Каталог подій (EventCatalog Service) ===
+    @Serializable
+    data class EventDetails(val eventId: Long) : Screen
+
+    @Serializable
+    data class CategoryEvents(val categoryId: Long, val categoryName: String) : Screen
+
+    @Serializable
+    data object CreateEvent : Screen
+
+    @Serializable
+    data class EditEvent(val eventId: Long) : Screen
+
+    // === Бронювання та замовлення (Ticketing Service) ===
+    @Serializable
+    data class BookTickets(
+        val eventId: Long,
+        val eventPublicId: String,
+        val eventTitle: String
+    ) : Screen
+
+    @Serializable
+    data class Checkout(val reservationId: Long) : Screen
+
+    @Serializable
+    data class OrderDetails(val orderId: Long) : Screen
+
+    // === Квитки та валідація (Ticketing Service) ===
+    @Serializable
+    data class TicketDetails(
+        val ticketPublicId: String,
+        val eventTitle: String
+    ) : Screen
+
+    @Serializable
+    data object TicketScanner : Screen
+
+    @Serializable
+    data class ManageTicketTypes(
+        val eventPublicId: String,
+        val eventTitle: String
+    ) : Screen
+
+    // === Відгуки (Reviews Service) ===
+    @Serializable
+    data class EventReviews(
+        val eventPublicId: String,
+        val eventTitle: String
+    ) : Screen
+
+    @Serializable
+    data class AddReview(
+        val eventPublicId: String,
+        val eventTitle: String,
+        val ticketPublicId: String? = null
+    ) : Screen
 }
 
 @Serializable
-sealed interface MainTab : AppRoute {
-    val title: String
+sealed class MainTab(val title: String) : NavKey {
+    @Serializable
+    data object Home : MainTab("Головна")
 
     @Serializable
-    data object Home : MainTab { override val title = "Main" }
+    data object Search : MainTab("Пошук")
+
     @Serializable
-    data object Search : MainTab { override val title = "Search" }
+    data object Tickets : MainTab("Квитки")
+
     @Serializable
-    data object Tickets : MainTab { override val title = "Tickets" }
-    @Serializable
-    data object Profile : MainTab { override val title = "Profile" }
+    data object Profile : MainTab("Профіль")
 }

@@ -23,7 +23,17 @@ import ua.education.eventplatform.presentation.screen.main.SearchScreen
 import ua.education.eventplatform.presentation.screen.main.TicketsScreen
 
 @Composable
-fun MainScreen(currentTab: MainTab, onTabSelected: (MainTab) -> Unit) {
+fun MainScreen(
+    currentTab: MainTab,
+    onTabSelected: (MainTab) -> Unit,
+    onNavigateToEventDetails: (Long) -> Unit,
+    onNavigateToCategory: (Long, String) -> Unit,
+    onNavigateToCreateEvent: () -> Unit,
+    onNavigateToTicketDetails: (String, String) -> Unit,
+    onNavigateToOrderDetails: (Long) -> Unit,
+    onNavigateToScanner: () -> Unit,
+    onNavigateToAuth: () -> Unit
+) {
     val tabs = listOf(
         Triple(MainTab.Home, Icons.Default.Home, "Головна"),
         Triple(MainTab.Search, Icons.Default.Search, "Пошук"),
@@ -52,10 +62,26 @@ fun MainScreen(currentTab: MainTab, onTabSelected: (MainTab) -> Unit) {
                 .padding(innerPadding)
         ) {
             when (currentTab) {
-                is MainTab.Home -> HomeScreen()
-                is MainTab.Search -> SearchScreen()
-                is MainTab.Tickets -> TicketsScreen()
-                is MainTab.Profile -> ProfileScreen()
+                is MainTab.Home -> HomeScreen(
+                    onEventClick = onNavigateToEventDetails,
+                    onCategoryClick = onNavigateToCategory,
+                    onCreateEventClick = onNavigateToCreateEvent
+                )
+                is MainTab.Search -> SearchScreen(
+                    onEventClick = onNavigateToEventDetails,
+                    onCategoryClick = onNavigateToCategory
+                )
+                is MainTab.Tickets -> TicketsScreen(
+                    onTicketClick = onNavigateToTicketDetails,
+                    onOrderClick = onNavigateToOrderDetails,
+                    onScanClick = onNavigateToScanner
+                )
+                is MainTab.Profile -> ProfileScreen(
+                    onCreateEventClick = onNavigateToCreateEvent,
+                    onScannerClick = onNavigateToScanner,
+                    onOrdersClick = { onTabSelected(MainTab.Tickets) },
+                    onLogoutClick = onNavigateToAuth
+                )
             }
         }
     }

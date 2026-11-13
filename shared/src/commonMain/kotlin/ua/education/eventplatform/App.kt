@@ -7,9 +7,7 @@ import ua.education.eventplatform.presentation.theme.AppTheme
 
 @Composable
 fun App() {
-    KoinContext {
-        AppTheme {
-            NavigationHost()
-        }
+    AppTheme {
+        NavigationHost()
     }
 }

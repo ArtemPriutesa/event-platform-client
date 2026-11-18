@@ -8,6 +8,15 @@
     <string name="onboarding_desc_3">Your tickets are always with you on your smartphone. Quick access and scanning at the entrance even without internet.</string>
     <string name="onboarding_title_4">Organize your own events</string>
     <string name="onboarding_desc_4">Create your own events, invite attendees, and track registration statistics in real time.</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_get_started">Get Started</string>
+    <string name="onboarding_back">Back</string>
+    <string name="app_name">Event Platform</string>
+    <string name="app_tagline">Discover, book, and experience events that inspire you.</string>
+    <string name="auth_feature_discover">Top events, concerts &amp; festivals around you</string>
+    <string name="auth_feature_tickets">Instant booking with offline QR-tickets</string>
+    <string name="auth_feature_organize">Create and manage your own events effortlessly</string>
     <string name="auth_title">Sign In / Register</string>
     <string name="auth_email_label">Email</string>
     <string name="auth_password_label">Password</string>
@@ -24,4 +33,7 @@
     <string name="auth_error_required">This field is required</string>
     <string name="auth_error_email">Enter a valid email address</string>
     <string name="auth_error_password_length">Password must be at least 8 characters</string>
+    <string name="auth_show_password">Show password</string>
+    <string name="auth_hide_password">Hide password</string>
 </resources>
+

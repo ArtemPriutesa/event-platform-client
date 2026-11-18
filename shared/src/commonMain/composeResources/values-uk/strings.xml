@@ -8,6 +8,15 @@
     <string name="onboarding_desc_3">Ваші квитки завжди з вами в смартфоні. Швидкий доступ та сканування на вході навіть без інтернету.</string>
     <string name="onboarding_title_4">Організовуй свої заходи</string>
     <string name="onboarding_desc_4">Створюйте власні події, запрошуйте відвідувачів та відстежуйте статистику реєстрацій у реальному часі.</string>
+    <string name="onboarding_skip">Пропустити</string>
+    <string name="onboarding_next">Далі</string>
+    <string name="onboarding_get_started">Розпочати</string>
+    <string name="onboarding_back">Назад</string>
+    <string name="app_name">Event Platform</string>
+    <string name="app_tagline">Знаходьте, бронюйте та відвідуйте події, що надихають.</string>
+    <string name="auth_feature_discover">Найкращі концерти, фестивалі та події навколо</string>
+    <string name="auth_feature_tickets">Миттєве бронювання та офлайн QR-квитки</string>
+    <string name="auth_feature_organize">Зручне створення та управління власними подіями</string>
     <string name="auth_title">Вхід / Реєстрація</string>
     <string name="auth_email_label">Електронна пошта</string>
     <string name="auth_password_label">Пароль</string>
@@ -24,4 +33,7 @@
     <string name="auth_error_required">Обов’язкове поле</string>
     <string name="auth_error_email">Введіть коректну адресу електронної пошти</string>
     <string name="auth_error_password_length">Пароль має містити щонайменше 8 символів</string>
+    <string name="auth_show_password">Показати пароль</string>
+    <string name="auth_hide_password">Приховати пароль</string>
 </resources>
+

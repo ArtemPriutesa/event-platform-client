@@ -102,15 +102,16 @@ fun NavigationHost() {
                     authViewModel.effects.collect { effect ->
                         when (effect) {
                             AuthEffect.NavigateToMain -> backStack.replaceRoot(MainTab.Home)
+                            is AuthEffect.ShowError -> Unit // Shown inline via state.authError
                         }
                     }
                 }
 
                 AuthScreen(state = state, onIntent = authViewModel::onIntent)
             }
-            entry<MainTab> { route ->
+            val renderMainTab: @Composable (MainTab) -> Unit = { tab ->
                 MainScreen(
-                    currentTab = route,
+                    currentTab = tab,
                     onTabSelected = { newTab ->
                         backStack.replaceRoot(newTab)
                     },
@@ -133,11 +134,17 @@ fun NavigationHost() {
                         backStack.add(Screen.TicketScanner)
                     },
                     onNavigateToAuth = {
-                        backStack.clear()
-                        backStack.add(Screen.Auth)
+                        backStack.replaceRoot(Screen.Auth)
                     }
                 )
             }
+
+            entry<MainTab.Home> { renderMainTab(MainTab.Home) }
+            entry<MainTab.Search> { renderMainTab(MainTab.Search) }
+            entry<MainTab.Tickets> { renderMainTab(MainTab.Tickets) }
+            entry<MainTab.Profile> { renderMainTab(MainTab.Profile) }
+            entry<Screen.Main> { renderMainTab(MainTab.Home) }
+            entry<MainTab> { route -> renderMainTab(route) }
 
             // === Каталог подій (EventCatalog.Api) ===
             entry<Screen.EventDetails> { route ->
@@ -221,8 +228,7 @@ fun NavigationHost() {
                         backStack.add(Screen.TicketDetails(ticketPublicId, eventTitle))
                     },
                     onNavigateToHome = {
-                        backStack.clear()
-                        backStack.add(MainTab.Home)
+                        backStack.replaceRoot(MainTab.Home)
                     }
                 )
             }
@@ -279,6 +285,8 @@ fun NavigationHost() {
 }
 
 private fun MutableList<NavKey>.replaceRoot(route: NavKey) {
-    clear()
     add(route)
+    while (size > 1) {
+        removeAt(0)
+    }
 }

@@ -1,7 +1,7 @@
-package ua.education.eventplatform.data.mapper
+package ua.education.eventplatform.data.utils
 
-import ua.education.eventplatform.data.remote.model.AuthResponseDto
-import ua.education.eventplatform.data.remote.model.UserDto
+import ua.education.eventplatform.data.auth.model.AuthResponseDto
+import ua.education.eventplatform.data.auth.model.UserDto
 import ua.education.eventplatform.domain.model.AuthSession
 import ua.education.eventplatform.domain.model.AuthTokens
 import ua.education.eventplatform.domain.model.User

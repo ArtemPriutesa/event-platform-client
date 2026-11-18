@@ -1,5 +1,6 @@
 package ua.education.eventplatform.domain.repository
 
+import ua.education.eventplatform.data.utils.Result
 import ua.education.eventplatform.domain.model.AuthSession
 import ua.education.eventplatform.domain.model.AuthTokens
 

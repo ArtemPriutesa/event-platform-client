@@ -5,6 +5,7 @@ import io.ktor.client.call.body
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import kotlinx.serialization.SerializationException
+import kotlinx.coroutines.CancellationException
 
 sealed class Result<out T>  {
     data class Success<T>(val data: T) : Result<T>()
@@ -54,6 +55,8 @@ suspend inline fun <reified T> HttpClient.safeRequest(
     return try {
         val response = block()
         response.handleResponse<T>()
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Result.Failure("Network error: ${e.message}")
     }

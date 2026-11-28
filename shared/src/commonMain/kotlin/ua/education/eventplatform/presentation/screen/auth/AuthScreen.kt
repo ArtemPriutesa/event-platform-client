@@ -478,6 +478,15 @@ private fun AuthFormContent(
         )
     }
 
+    if (state.authMessage != null) {
+        Spacer(Modifier.height(if (compactSpacing) 6.dp else 10.dp))
+        Text(
+            text = state.authMessage,
+            color = colors.primary,
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
+
     Spacer(Modifier.height(if (compactSpacing) 8.dp else 16.dp))
 
     Row(verticalAlignment = Alignment.CenterVertically) {

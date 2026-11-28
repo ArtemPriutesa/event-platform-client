@@ -10,6 +10,7 @@ data class AuthState(
     val isPasswordVisible: Boolean = false,
     val isLoading: Boolean = false,
     val authError: String? = null,
+    val authMessage: String? = null,
     val nameError: AuthFieldError? = null,
     val emailError: AuthFieldError? = null,
     val passwordError: AuthFieldError? = null

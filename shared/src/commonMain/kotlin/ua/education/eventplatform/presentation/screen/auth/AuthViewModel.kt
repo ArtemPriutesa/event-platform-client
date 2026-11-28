@@ -10,11 +10,13 @@ import kotlinx.coroutines.launch
 import ua.education.eventplatform.data.utils.onFailure
 import ua.education.eventplatform.data.utils.onSuccess
 import ua.education.eventplatform.domain.usecase.auth.LoginUseCase
+import ua.education.eventplatform.domain.usecase.auth.LogoutUseCase
 import ua.education.eventplatform.domain.usecase.auth.RegisterUseCase
 
 class AuthViewModel(
     private val loginUseCase: LoginUseCase,
-    private val registerUseCase: RegisterUseCase
+    private val registerUseCase: RegisterUseCase,
+    private val logoutUseCase: LogoutUseCase
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(AuthState())
@@ -25,18 +27,20 @@ class AuthViewModel(
 
     fun onIntent(intent: AuthIntent) {
         when (intent) {
-            AuthIntent.SelectLogin -> _state.value = _state.value.copy(isRegistering = false, authError = null)
-            AuthIntent.SelectRegister -> _state.value = _state.value.copy(isRegistering = true, authError = null)
-            is AuthIntent.NameChanged -> _state.value = _state.value.copy(name = intent.value, nameError = null)
-            is AuthIntent.EmailChanged -> _state.value = _state.value.copy(email = intent.value, emailError = null)
-            is AuthIntent.PasswordChanged -> _state.value = _state.value.copy(password = intent.value, passwordError = null)
+            AuthIntent.SelectLogin -> _state.value = _state.value.copy(isRegistering = false, authError = null, authMessage = null)
+            AuthIntent.SelectRegister -> _state.value = _state.value.copy(isRegistering = true, authError = null, authMessage = null)
+            is AuthIntent.NameChanged -> _state.value = _state.value.copy(name = intent.value, nameError = null, authMessage = null)
+            is AuthIntent.EmailChanged -> _state.value = _state.value.copy(email = intent.value, emailError = null, authMessage = null)
+            is AuthIntent.PasswordChanged -> _state.value = _state.value.copy(password = intent.value, passwordError = null, authMessage = null)
             AuthIntent.TogglePasswordVisibility -> _state.value = _state.value.copy(isPasswordVisible = !_state.value.isPasswordVisible)
             AuthIntent.Submit -> submit()
+            AuthIntent.Logout -> logout()
         }
     }
 
     private fun submit() {
         val current = _state.value
+        if (current.isLoading) return
         val nameError = if (current.isRegistering && current.name.isBlank()) AuthFieldError.REQUIRED else null
         val normalizedEmail = current.email.trim()
         val emailError = when {
@@ -55,28 +59,46 @@ class AuthViewModel(
             nameError = nameError,
             emailError = emailError,
             passwordError = passwordError,
-            authError = null
+            authError = null,
+            authMessage = null
         )
 
         if (nameError != null || emailError != null || passwordError != null) return
 
         viewModelScope.launch {
             _state.value = _state.value.copy(isLoading = true)
-
-            val result = if (_state.value.isRegistering) {
-                registerUseCase(_state.value.name, _state.value.email, _state.value.password)
-            } else {
-                loginUseCase(_state.value.email, _state.value.password)
-            }
-
-            result
-                .onSuccess { _effects.trySend(AuthEffect.NavigateToMain) }
-                .onFailure { error ->
-                    _state.value = _state.value.copy(authError = error)
-                    _effects.trySend(AuthEffect.ShowError(error))
+            try {
+                if (current.isRegistering) {
+                    registerUseCase(current.name.trim(), normalizedEmail, current.password)
+                        .onSuccess { message -> _state.value = _state.value.copy(authMessage = message) }
+                        .onFailure { error ->
+                            _state.value = _state.value.copy(authError = error)
+                            _effects.trySend(AuthEffect.ShowError(error))
+                        }
+                } else {
+                    loginUseCase(normalizedEmail, current.password)
+                        .onSuccess { _effects.trySend(AuthEffect.NavigateToMain) }
+                        .onFailure { error ->
+                            _state.value = _state.value.copy(authError = error)
+                            _effects.trySend(AuthEffect.ShowError(error))
+                        }
                 }
+            } finally {
+                _state.value = _state.value.copy(isLoading = false)
+            }
+        }
+    }
 
-            _state.value = _state.value.copy(isLoading = false)
+    private fun logout() {
+        if (_state.value.isLoading) return
+        viewModelScope.launch {
+            _state.value = _state.value.copy(isLoading = true, authError = null)
+            try {
+                logoutUseCase()
+            } finally {
+                _state.value = _state.value.copy(isLoading = false)
+                _effects.trySend(AuthEffect.NavigateToAuth)
+            }
         }
     }
 

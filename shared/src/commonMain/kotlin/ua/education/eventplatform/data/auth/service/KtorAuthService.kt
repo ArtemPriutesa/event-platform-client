@@ -6,6 +6,7 @@ import io.ktor.client.request.setBody
 import ua.education.eventplatform.data.auth.model.AuthResponseDto
 import ua.education.eventplatform.data.auth.model.LoginRequestDto
 import ua.education.eventplatform.data.auth.model.RegisterRequestDto
+import ua.education.eventplatform.data.auth.model.RegisterResponseDto
 import ua.education.eventplatform.data.utils.Result
 import ua.education.eventplatform.data.utils.safeRequest
 
@@ -15,23 +16,29 @@ class KtorAuthService(
 
     override suspend fun login(request: LoginRequestDto): Result<AuthResponseDto> {
         return httpClient.safeRequest {
-            post("api/v1/auth/login") {
+            post("auth/login") {
                 setBody(request)
             }
         }
     }
 
-    override suspend fun register(request: RegisterRequestDto): Result<AuthResponseDto> {
+    override suspend fun register(request: RegisterRequestDto): Result<RegisterResponseDto> {
         return httpClient.safeRequest {
-            post("api/v1/auth/register") {
+            post("auth/register") {
                 setBody(request)
             }
+        }
+    }
+
+    override suspend fun refreshToken(): Result<AuthResponseDto> {
+        return httpClient.safeRequest {
+            post("auth/refresh-token")
         }
     }
 
     override suspend fun logout(): Result<Unit> {
         return httpClient.safeRequest {
-            post("api/v1/auth/logout")
+            post("auth/logout")
         }
     }
 }

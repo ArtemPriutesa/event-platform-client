@@ -10,3 +10,5 @@ actual val platformModule: Module = module {
     single<HttpClientEngine> { CIO.create() }
     single { KSafe() }
 }
+
+actual val platformApiBaseUrl: String = "http://localhost:5000/"

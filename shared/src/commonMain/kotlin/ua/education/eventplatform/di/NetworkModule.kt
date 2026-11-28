@@ -8,13 +8,15 @@ import io.ktor.client.plugins.auth.Auth
 import io.ktor.client.plugins.auth.providers.BearerTokens
 import io.ktor.client.plugins.auth.providers.bearer
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.cookies.AcceptAllCookiesStorage
+import io.ktor.client.plugins.cookies.HttpCookies
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.plugins.logging.DEFAULT
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.request.post
-import io.ktor.client.request.setBody
+import io.ktor.http.encodedPath
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
@@ -27,16 +29,18 @@ import ua.education.eventplatform.data.local.security.SecureKeyStorage
 import ua.education.eventplatform.data.auth.service.AuthService
 import ua.education.eventplatform.data.auth.service.KtorAuthService
 import ua.education.eventplatform.data.auth.model.AuthResponseDto
-import ua.education.eventplatform.data.auth.model.RefreshTokenRequestDto
 import ua.education.eventplatform.data.utils.Result
 import ua.education.eventplatform.data.utils.onFailure
 import ua.education.eventplatform.data.utils.onSuccess
 import ua.education.eventplatform.domain.model.AuthTokens
 
 val networkModule = module {
+    single { AcceptAllCookiesStorage() }
+
     single<HttpClient> {
         val secureKeyStorage: SecureKeyStorage = get()
         val engine: HttpClientEngine = get()
+        val cookiesStorage: AcceptAllCookiesStorage = get()
 
         HttpClient(engine) {
             install(ContentNegotiation) {
@@ -45,8 +49,13 @@ val networkModule = module {
                         prettyPrint = true
                         isLenient = true
                         ignoreUnknownKeys = true
+                        encodeDefaults = true
                     }
                 )
+            }
+
+            install(HttpCookies) {
+                storage = cookiesStorage
             }
 
             install(Logging) {
@@ -62,6 +71,14 @@ val networkModule = module {
 
             install(Auth) {
                 bearer {
+                    sendWithoutRequest { request ->
+                        request.url.encodedPath !in setOf(
+                            "/auth/login",
+                            "/auth/register",
+                            "/auth/refresh-token"
+                        )
+                    }
+
                     loadTokens {
                         val tokens = secureKeyStorage.getAuthTokens()
                         tokens?.let {
@@ -73,19 +90,19 @@ val networkModule = module {
                     }
 
                     refreshTokens {
-                        val currentRefreshToken = oldTokens?.refreshToken ?: return@refreshTokens null
+                        if (oldTokens == null) return@refreshTokens null
 
                         val refreshResult: Result<AuthResponseDto> = try {
                             val refreshClient = HttpClient(engine) {
                                 install(ContentNegotiation) {
                                     json(Json { ignoreUnknownKeys = true })
                                 }
+                                install(HttpCookies) {
+                                    storage = cookiesStorage
+                                }
                             }
 
-                            val response = refreshClient.post("https://api.eventplatform.education.ua/api/v1/auth/refresh") {
-                                setBody(RefreshTokenRequestDto(refreshToken = currentRefreshToken))
-                                contentType(ContentType.Application.Json)
-                            }
+                            val response = refreshClient.post("${platformApiBaseUrl}auth/refresh-token")
 
                             if (response.status.isSuccess()) {
                                 Result.Success(response.body<AuthResponseDto>())
@@ -103,12 +120,12 @@ val networkModule = module {
                                 secureKeyStorage.saveAuthTokens(
                                     AuthTokens(
                                         accessToken = newTokens.accessToken,
-                                        refreshToken = newTokens.refreshToken
+                                        refreshToken = null
                                     )
                                 )
                                 bearerTokens = BearerTokens(
                                     accessToken = newTokens.accessToken,
-                                    refreshToken = newTokens.refreshToken.orEmpty()
+                                    refreshToken = ""
                                 )
                             }
                             .onFailure {
@@ -121,7 +138,7 @@ val networkModule = module {
             }
 
             defaultRequest {
-                url("https://api.eventplatform.education.ua/")
+                url(platformApiBaseUrl)
                 contentType(ContentType.Application.Json)
             }
         }

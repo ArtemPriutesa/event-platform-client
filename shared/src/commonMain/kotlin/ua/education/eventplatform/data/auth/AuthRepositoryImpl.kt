@@ -23,15 +23,15 @@ class AuthRepositoryImpl(
             .onSuccess { session -> secureKeyStorage.saveAuthTokens(session.tokens) }
     }
 
-    override suspend fun register(name: String, email: String, password: String): Result<AuthSession> {
+    override suspend fun register(name: String, email: String, password: String): Result<String> {
         return authService.register(RegisterRequestDto(name, email, password))
-            .map { it.toDomain() }
-            .onSuccess { session -> secureKeyStorage.saveAuthTokens(session.tokens) }
+            .map { it.message }
     }
 
     override suspend fun logout(): Result<Unit> {
-        return authService.logout()
-            .onSuccess { secureKeyStorage.clearAuthTokens() }
+        val result = authService.logout()
+        secureKeyStorage.clearAuthTokens()
+        return result
     }
 
     override fun isUserAuthenticated(): Boolean {

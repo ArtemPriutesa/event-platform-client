@@ -6,7 +6,7 @@ import ua.education.eventplatform.domain.model.AuthTokens
 
 interface AuthRepository {
     suspend fun login(email: String, password: String): Result<AuthSession>
-    suspend fun register(name: String, email: String, password: String): Result<AuthSession>
+    suspend fun register(name: String, email: String, password: String): Result<String>
     suspend fun logout(): Result<Unit>
     fun isUserAuthenticated(): Boolean
     fun getSavedTokens(): AuthTokens?

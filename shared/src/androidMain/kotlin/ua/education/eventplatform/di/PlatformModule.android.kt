@@ -11,3 +11,5 @@ actual val platformModule: Module = module {
     single<HttpClientEngine> { Android.create() }
     single { KSafe(androidContext()) }
 }
+
+actual val platformApiBaseUrl: String = "http://10.0.2.2:5000/"

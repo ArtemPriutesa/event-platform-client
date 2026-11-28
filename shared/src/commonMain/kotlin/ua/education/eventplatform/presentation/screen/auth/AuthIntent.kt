@@ -8,4 +8,5 @@ sealed interface AuthIntent {
     data class PasswordChanged(val value: String) : AuthIntent
     data object TogglePasswordVisibility : AuthIntent
     data object Submit : AuthIntent
+    data object Logout : AuthIntent
 }

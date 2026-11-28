@@ -15,9 +15,11 @@ import kotlinx.serialization.modules.subclass
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import ua.education.eventplatform.domain.usecase.IsOnboardingCompletedUseCase
+import ua.education.eventplatform.domain.usecase.auth.IsUserAuthenticatedUseCase
 import ua.education.eventplatform.presentation.screen.MainScreen
 import ua.education.eventplatform.presentation.screen.SplashScreen
 import ua.education.eventplatform.presentation.screen.auth.AuthEffect
+import ua.education.eventplatform.presentation.screen.auth.AuthIntent
 import ua.education.eventplatform.presentation.screen.auth.AuthScreen
 import ua.education.eventplatform.presentation.screen.auth.AuthViewModel
 import ua.education.eventplatform.presentation.screen.booking.BookTicketsScreen
@@ -66,6 +68,7 @@ private val navigationStateConfiguration = SavedStateConfiguration {
 fun NavigationHost() {
     val backStack = rememberNavBackStack(navigationStateConfiguration, Screen.Splash)
     val isOnboardingCompleted: IsOnboardingCompletedUseCase = koinInject()
+    val isUserAuthenticated: IsUserAuthenticatedUseCase = koinInject()
 
     NavDisplay(
         backStack = backStack,
@@ -75,7 +78,11 @@ fun NavigationHost() {
                 SplashScreen(
                     onSplashFinished = {
                         backStack.replaceRoot(
-                            if (isOnboardingCompleted()) Screen.Auth else Screen.Onboarding
+                            when {
+                                !isOnboardingCompleted() -> Screen.Onboarding
+                                isUserAuthenticated() -> MainTab.Home
+                                else -> Screen.Auth
+                            }
                         )
                     }
                 )
@@ -102,6 +109,7 @@ fun NavigationHost() {
                     authViewModel.effects.collect { effect ->
                         when (effect) {
                             AuthEffect.NavigateToMain -> backStack.replaceRoot(MainTab.Home)
+                            AuthEffect.NavigateToAuth -> backStack.replaceRoot(Screen.Auth)
                             is AuthEffect.ShowError -> Unit // Shown inline via state.authError
                         }
                     }
@@ -110,6 +118,16 @@ fun NavigationHost() {
                 AuthScreen(state = state, onIntent = authViewModel::onIntent)
             }
             val renderMainTab: @Composable (MainTab) -> Unit = { tab ->
+                val authViewModel = koinViewModel<AuthViewModel>()
+                LaunchedEffect(authViewModel) {
+                    authViewModel.effects.collect { effect ->
+                        when (effect) {
+                            AuthEffect.NavigateToAuth -> backStack.replaceRoot(Screen.Auth)
+                            AuthEffect.NavigateToMain -> backStack.replaceRoot(MainTab.Home)
+                            is AuthEffect.ShowError -> Unit
+                        }
+                    }
+                }
                 MainScreen(
                     currentTab = tab,
                     onTabSelected = { newTab ->
@@ -133,9 +151,7 @@ fun NavigationHost() {
                     onNavigateToScanner = {
                         backStack.add(Screen.TicketScanner)
                     },
-                    onNavigateToAuth = {
-                        backStack.replaceRoot(Screen.Auth)
-                    }
+                    onNavigateToAuth = { authViewModel.onIntent(AuthIntent.Logout) }
                 )
             }
 

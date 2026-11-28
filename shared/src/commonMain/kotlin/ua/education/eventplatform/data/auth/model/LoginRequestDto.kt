@@ -4,6 +4,6 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class LoginRequestDto(
-    val email: String,
+    val emailOrUserName: String,
     val password: String
 )

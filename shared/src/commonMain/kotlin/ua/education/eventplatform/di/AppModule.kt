@@ -28,6 +28,7 @@ val appModule = module {
         networkModule,
         authModule,
         catalogModule,
+        adminModule,
         onboardingModule
     )
     single<Settings> { Settings() }

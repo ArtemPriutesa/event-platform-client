@@ -63,6 +63,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.window.core.layout.WindowSizeClass
+import ua.education.eventplatform.presentation.utils.rememberAppWindowSizeInfo
 import eventplatform.shared.generated.resources.Res
 import eventplatform.shared.generated.resources.onboarding_back
 import eventplatform.shared.generated.resources.onboarding_desc_1
@@ -140,13 +141,11 @@ fun OnboardingPagerScreen(
             .collect { page -> onIntent(OnboardingIntent.PageChanged(page)) }
     }
 
-    val isCompactHeight = !windowSizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
-    val isExpanded = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND) && !isCompactHeight
-    val isMedium = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND) && !isExpanded
+    val windowSizeInfo = rememberAppWindowSizeInfo(windowSizeClass)
 
     MaterialTheme(typography = typography) {
         when {
-            isExpanded -> {
+            windowSizeInfo.isExpanded -> {
                 OnboardingExpandedLayout(
                     pages = pages,
                     currentPage = state.currentPage,
@@ -154,7 +153,7 @@ fun OnboardingPagerScreen(
                     onIntent = onIntent
                 )
             }
-            isCompactHeight -> {
+            windowSizeInfo.isCompactHeight -> {
                 OnboardingCompactHeightLayout(
                     pages = pages,
                     currentPage = state.currentPage,
@@ -167,7 +166,7 @@ fun OnboardingPagerScreen(
                     pages = pages,
                     currentPage = state.currentPage,
                     pagerState = pagerState,
-                    isMedium = isMedium,
+                    isMedium = windowSizeInfo.isMedium,
                     onIntent = onIntent
                 )
             }

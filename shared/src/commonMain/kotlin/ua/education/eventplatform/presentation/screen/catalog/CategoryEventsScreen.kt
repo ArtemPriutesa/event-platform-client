@@ -11,19 +11,21 @@ import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-
-data class CategoryEventItem(
-    val id: Long,
-    val title: String,
-    val date: String,
-    val location: String,
-    val price: String
-)
+import org.koin.compose.koinInject
+import ua.education.eventplatform.data.utils.onFailure
+import ua.education.eventplatform.data.utils.onSuccess
+import ua.education.eventplatform.domain.model.CatalogEvent
+import ua.education.eventplatform.domain.usecase.catalog.GetEventsPageUseCase
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -33,12 +35,18 @@ fun CategoryEventsScreen(
     onBackClick: () -> Unit,
     onEventClick: (Long) -> Unit
 ) {
-    val sampleEvents = listOf(
-        CategoryEventItem(1L, "Kyiv Tech Summit 2026", "15 Травня, 10:00", "КВЦ Парковий, Київ", "від 850 ₴"),
-        CategoryEventItem(2L, "AI & Cloud Architecture Forum", "28 Травня, 11:00", "UNIT.City, Київ", "від 600 ₴"),
-        CategoryEventItem(3L, "Kotlin Multiplatform Bootcamp", "10 Червня, 14:00", "Онлайн / Lviv IT Hub", "Безкоштовно"),
-        CategoryEventItem(4L, "DevOps Days Ukraine", "22 Червня, 09:30", "Готель Дніпро, Київ", "від 1200 ₴")
-    )
+    val getEventsPage: GetEventsPageUseCase = koinInject()
+    var events by remember(categoryId) { mutableStateOf<List<CatalogEvent>>(emptyList()) }
+    var isLoading by remember(categoryId) { mutableStateOf(true) }
+    var error by remember(categoryId) { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(categoryId) {
+        isLoading = true
+        getEventsPage(page = 1, pageSize = 50, categoryId = categoryId)
+            .onSuccess { result -> events = result.items }
+            .onFailure { error = it }
+        isLoading = false
+    }
 
     Scaffold(
         topBar = {
@@ -64,14 +72,22 @@ fun CategoryEventsScreen(
         ) {
             item {
                 Text(
-                    text = "Події у категорії ($categoryId)",
+                    text = "Події в категорії",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(4.dp))
             }
 
-            items(sampleEvents) { event ->
+            if (isLoading) {
+                item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
+            } else if (error != null) {
+                item { Text(error.orEmpty(), color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(vertical = 16.dp)) }
+            } else if (events.isEmpty()) {
+                item { Text("У цій категорії поки немає подій.", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp)) }
+            }
+
+            items(events) { event ->
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -90,24 +106,19 @@ fun CategoryEventsScreen(
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
-                            Text(
-                                text = event.price,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
-                            )
+                            Text(event.categoryName, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Event, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(event.date, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(event.startsAt, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(event.location, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(listOfNotNull(event.venue?.name, event.venue?.city).joinToString(", ").ifBlank { "Місце уточнюється" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }

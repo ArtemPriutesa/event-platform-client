@@ -80,7 +80,7 @@ fun TicketScannerScreen(
                 }
             }
 
-            Text("Ручна валідація (POST /api/tickets/{publicId}/use)", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+                    Text("Ручна перевірка квитка", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
 
             OutlinedTextField(
                 value = ticketInput,

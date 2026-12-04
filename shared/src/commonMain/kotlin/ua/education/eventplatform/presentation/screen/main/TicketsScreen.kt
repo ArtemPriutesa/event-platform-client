@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import ua.education.eventplatform.domain.model.UserAccessProfile
 
 data class UserTicketItem(
     val publicId: String,
@@ -37,23 +38,15 @@ data class UserOrderItem(
 
 @Composable
 fun TicketsScreen(
+    accessProfile: UserAccessProfile,
     onTicketClick: (ticketPublicId: String, eventTitle: String) -> Unit,
     onOrderClick: (Long) -> Unit,
     onScanClick: () -> Unit
 ) {
     var selectedTab by remember { mutableStateOf(0) }
-    val tabTitles = listOf("Мої квитки", "Історія замовлень")
-
-    val sampleTickets = listOf(
-        UserTicketItem("tkt-001-9876-uuid", "Kyiv Tech Summit 2026", "Standard Pass", "15 Травня, 10:00", "КВЦ Парковий, Київ", "Issued"),
-        UserTicketItem("tkt-002-9877-uuid", "Океан Ельзи: Світовий тур", "Fan Zone", "28 Травня, 19:00", "НСК Олімпійський, Київ", "Issued"),
-        UserTicketItem("tkt-003-9878-uuid", "AI Conference 2025", "Standard", "10 Листопада 2025", "UNIT.City", "Used")
-    )
-
-    val sampleOrders = listOf(
-        UserOrderItem(10042L, "Kyiv Tech Summit 2026", "3 900 ₴", "12 Травня 2026", "Confirmed"),
-        UserOrderItem(10018L, "Океан Ельзи: Світовий тур", "1 200 ₴", "04 Травня 2026", "Confirmed"),
-        UserOrderItem(9945L, "AI Conference 2025", "850 ₴", "01 Жовтня 2025", "Completed")
+    val tabTitles = listOf(
+        "Мої квитки",
+        if (accessProfile.canViewAllOrders) "Усі замовлення" else "Мої замовлення"
     )
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -68,18 +61,22 @@ fun TicketsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Квитки та замовлення",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-
-                IconButton(onClick = onScanClick) {
-                    Icon(
-                        imageVector = Icons.Default.QrCodeScanner,
-                        contentDescription = "Сканер квитків",
-                        tint = MaterialTheme.colorScheme.primary
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Квитки та замовлення",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold
                     )
+                }
+
+                if (accessProfile.canScanTickets) {
+                    IconButton(onClick = onScanClick) {
+                        Icon(
+                            imageVector = Icons.Default.QrCodeScanner,
+                            contentDescription = "Сканер квитків",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
             }
 
@@ -103,7 +100,15 @@ fun TicketsScreen(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(sampleTickets) { ticket ->
+                    item {
+                        Text(
+                            text = "Поки що немає квитків.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)
+                        )
+                    }
+                    items(emptyList<UserTicketItem>()) { ticket ->
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -162,7 +167,15 @@ fun TicketsScreen(
                     modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    items(sampleOrders) { order ->
+                    item {
+                        Text(
+                            text = "Поки що немає замовлень.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)
+                        )
+                    }
+                    items(emptyList<UserOrderItem>()) { order ->
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()

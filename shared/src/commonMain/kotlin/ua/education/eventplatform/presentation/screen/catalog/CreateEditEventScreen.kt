@@ -13,15 +13,18 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import ua.education.eventplatform.domain.model.UserAccessProfile
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreateEditEventScreen(
     eventId: Long? = null,
+    accessProfile: UserAccessProfile,
     onBackClick: () -> Unit,
     onSavedSuccess: () -> Unit
 ) {
     val isEditing = eventId != null
+    val canDeleteOrManageLifecycle = isEditing && accessProfile.canManageEvent()
 
     var title by remember { mutableStateOf(if (isEditing) "Kyiv Tech Summit 2026" else "") }
     var description by remember { mutableStateOf(if (isEditing) "Конференція з передових технологій" else "") }
@@ -43,7 +46,7 @@ fun CreateEditEventScreen(
                     }
                 },
                 actions = {
-                    if (isEditing) {
+                    if (canDeleteOrManageLifecycle) {
                         IconButton(onClick = {
                             snackbarMessage = "Подію видалено"
                             onSavedSuccess()
@@ -162,7 +165,7 @@ fun CreateEditEventScreen(
                 Text(if (isEditing) "Зберегти зміни" else "Створити подію", fontWeight = FontWeight.Bold)
             }
 
-            if (isEditing) {
+            if (canDeleteOrManageLifecycle) {
                 OutlinedButton(
                     onClick = {
                         snackbarMessage = "Подію опубліковано!"

@@ -76,12 +76,14 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import androidx.window.core.layout.WindowSizeClass
+import ua.education.eventplatform.presentation.utils.rememberAppWindowSizeInfo
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import ua.education.eventplatform.domain.model.CatalogCategory
 import ua.education.eventplatform.domain.model.CatalogEvent
 import ua.education.eventplatform.domain.model.EventVenue
+import ua.education.eventplatform.domain.model.UserAccessProfile
 import ua.education.eventplatform.presentation.theme.AppTheme
 
 data class HomeEventCard(
@@ -95,6 +97,7 @@ data class HomeEventCard(
 
 @Composable
 fun HomeScreen(
+    accessProfile: UserAccessProfile,
     onEventClick: (Long) -> Unit,
     onCategoryClick: (Long, String) -> Unit,
     onCreateEventClick: () -> Unit,
@@ -106,6 +109,7 @@ fun HomeScreen(
     HomeScreenContent(
         uiState = uiState,
         events = events,
+        canCreateEvent = accessProfile.canCreateEvent,
         onSelectCategory = viewModel::selectCategory,
         onSelectEvent = viewModel::selectEvent,
         onRefreshAll = {
@@ -122,6 +126,7 @@ fun HomeScreen(
 fun HomeScreenContent(
     uiState: HomeUiState,
     events: LazyPagingItems<CatalogEvent>,
+    canCreateEvent: Boolean = false,
     onSelectCategory: (Long?) -> Unit,
     onSelectEvent: (CatalogEvent?) -> Unit,
     onRefreshAll: () -> Unit,
@@ -131,7 +136,7 @@ fun HomeScreenContent(
 ) {
     val navigator = rememberListDetailPaneScaffoldNavigator<Long>()
     val coroutineScope = rememberCoroutineScope()
-    val isExpanded = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
+    val isExpanded = rememberAppWindowSizeInfo(windowSizeClass).isExpanded
 
     val selectedEvent = uiState.selectedEvent
         ?: navigator.currentDestination?.contentKey?.let { keyId ->
@@ -150,6 +155,7 @@ fun HomeScreenContent(
                     events = events,
                     selectedEventId = selectedEvent?.id,
                     horizontalPadding = if (isExpanded) 20.dp else 16.dp,
+                    canCreateEvent = canCreateEvent,
                     onSelectCategory = onSelectCategory,
                     onEventSelected = { event ->
                         onSelectEvent(event)
@@ -185,6 +191,7 @@ private fun EventsListPane(
     events: LazyPagingItems<CatalogEvent>,
     selectedEventId: Long?,
     horizontalPadding: androidx.compose.ui.unit.Dp,
+    canCreateEvent: Boolean,
     onSelectCategory: (Long?) -> Unit,
     onEventSelected: (CatalogEvent) -> Unit,
     onRefreshAll: () -> Unit,
@@ -226,11 +233,13 @@ private fun EventsListPane(
                             contentDescription = "Оновити список"
                         )
                     }
-                    FilledTonalIconButton(onClick = onCreateEventClick) {
-                        Icon(
-                            imageVector = Icons.Default.Add,
-                            contentDescription = "Створити подію"
-                        )
+                    if (canCreateEvent) {
+                        FilledTonalIconButton(onClick = onCreateEventClick) {
+                            Icon(
+                                imageVector = Icons.Default.Add,
+                                contentDescription = "Створити подію"
+                            )
+                        }
                     }
                 }
             }

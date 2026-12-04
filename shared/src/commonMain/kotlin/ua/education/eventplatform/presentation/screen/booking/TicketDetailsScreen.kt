@@ -19,12 +19,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import ua.education.eventplatform.domain.model.UserAccessProfile
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TicketDetailsScreen(
     ticketPublicId: String,
     eventTitle: String,
+    accessProfile: UserAccessProfile,
     onBackClick: () -> Unit,
     onAddReview: (eventPublicId: String, eventTitle: String, ticketPublicId: String) -> Unit
 ) {
@@ -120,15 +122,17 @@ fun TicketDetailsScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Залишити відгук після відвідування (Reviews.Api)
-            Button(
-                onClick = { onAddReview(eventPublicId, eventTitle, ticketPublicId) },
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(Icons.Default.RateReview, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Залишити відгук про подію", fontWeight = FontWeight.Bold)
+            // Залишити відгук після відвідування (Reviews.Api — reviews.write)
+            if (accessProfile.canWriteReviews) {
+                Button(
+                    onClick = { onAddReview(eventPublicId, eventTitle, ticketPublicId) },
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(Icons.Default.RateReview, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Залишити відгук про подію", fontWeight = FontWeight.Bold)
+                }
             }
         }
     }

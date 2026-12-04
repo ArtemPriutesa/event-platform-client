@@ -17,11 +17,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import ua.education.eventplatform.domain.model.UserAccessProfile
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EventDetailsScreen(
     eventId: Long,
+    accessProfile: UserAccessProfile,
     onBackClick: () -> Unit,
     onBookTickets: (eventId: Long, eventPublicId: String, eventTitle: String) -> Unit,
     onViewReviews: (eventPublicId: String, eventTitle: String) -> Unit,
@@ -51,11 +53,15 @@ fun EventDetailsScreen(
                     }
                 },
                 actions = {
-                    IconButton(onClick = { onEditEvent(eventId) }) {
-                        Icon(Icons.Default.Edit, contentDescription = "Редагувати подію")
+                    if (accessProfile.canManageEvent()) {
+                        IconButton(onClick = { onEditEvent(eventId) }) {
+                            Icon(Icons.Default.Edit, contentDescription = "Редагувати подію")
+                        }
                     }
-                    IconButton(onClick = { onManageTickets(eventPublicId, eventTitle) }) {
-                        Icon(Icons.Default.ConfirmationNumber, contentDescription = "Типи квитків")
+                    if (accessProfile.canManageTicketTypes) {
+                        IconButton(onClick = { onManageTickets(eventPublicId, eventTitle) }) {
+                            Icon(Icons.Default.ConfirmationNumber, contentDescription = "Типи квитків")
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -88,14 +94,16 @@ fun EventDetailsScreen(
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
-                    Button(
-                        onClick = { onBookTickets(eventId, eventPublicId, eventTitle) },
-                        modifier = Modifier.weight(2f).height(50.dp),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Icon(Icons.Default.ConfirmationNumber, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Купити квитки", fontWeight = FontWeight.SemiBold)
+                    if (accessProfile.canBookTickets) {
+                        Button(
+                            onClick = { onBookTickets(eventId, eventPublicId, eventTitle) },
+                            modifier = Modifier.weight(2f).height(50.dp),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(Icons.Default.ConfirmationNumber, contentDescription = null)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Купити квитки", fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
             }
@@ -196,39 +204,43 @@ fun EventDetailsScreen(
                 lineHeight = MaterialTheme.typography.bodyMedium.lineHeight * 1.3
             )
 
-            // Секція відгуків (Reviews Service)
-            Card(
-                shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+            // Секція відгуків (Reviews Service — reviews.read / reviews.write)
+            if (accessProfile.canReadReviews) {
+                Card(
+                    shape = RoundedCornerShape(14.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Star, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text("4.8", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                            Text(" (24 відгуки)", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Star, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("4.8", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                                Text(" (24 відгуки)", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            TextButton(onClick = { onViewReviews(eventPublicId, eventTitle) }) {
+                                Text("Всі відгуки")
+                            }
                         }
-                        TextButton(onClick = { onViewReviews(eventPublicId, eventTitle) }) {
-                            Text("Всі відгуки")
-                        }
-                    }
 
-                    OutlinedButton(
-                        onClick = { onAddReview(eventPublicId, eventTitle) },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Icon(Icons.Default.RateReview, contentDescription = null)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Написати відгук")
+                        if (accessProfile.canWriteReviews) {
+                            OutlinedButton(
+                                onClick = { onAddReview(eventPublicId, eventTitle) },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Icon(Icons.Default.RateReview, contentDescription = null)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Написати відгук")
+                            }
+                        }
                     }
                 }
             }

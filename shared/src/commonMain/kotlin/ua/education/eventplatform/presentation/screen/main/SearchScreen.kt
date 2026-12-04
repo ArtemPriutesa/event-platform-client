@@ -18,17 +18,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import ua.education.eventplatform.domain.model.UserAccessProfile
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
+    accessProfile: UserAccessProfile,
     onEventClick: (Long) -> Unit,
     onCategoryClick: (Long, String) -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var selectedStatus by remember { mutableStateOf("Всі") }
 
-    val statusFilters = listOf("Всі", "Published", "Draft", "Finished")
+    val statusFilters = remember(accessProfile.canManageAnyEvent) {
+        if (accessProfile.canManageAnyEvent) {
+            listOf("Всі", "Published", "Draft", "Finished")
+        } else {
+            listOf("Всі", "Published", "Finished")
+        }
+    }
 
     val searchResults = remember(searchQuery) {
         listOf(

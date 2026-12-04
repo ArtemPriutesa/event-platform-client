@@ -197,18 +197,6 @@ fun NavigationHost() {
                         eventId = route.eventId,
                         accessProfile = accessProfile,
                         onBackClick = navigateBack,
-                        onBookTickets = { eventId, eventPublicId, eventTitle ->
-                            backStack.add(Screen.BookTickets(eventId, eventPublicId, eventTitle))
-                        },
-                        onViewReviews = { eventPublicId, eventTitle ->
-                            backStack.add(Screen.EventReviews(eventPublicId, eventTitle))
-                        },
-                        onAddReview = { eventPublicId, eventTitle ->
-                            backStack.add(Screen.AddReview(eventPublicId, eventTitle))
-                        },
-                        onManageTickets = { eventPublicId, eventTitle ->
-                            backStack.add(Screen.ManageTicketTypes(eventPublicId, eventTitle))
-                        },
                         onEditEvent = { eventId ->
                             backStack.add(Screen.EditEvent(eventId))
                         }

@@ -18,7 +18,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import org.koin.compose.koinInject
+import ua.education.eventplatform.data.utils.onFailure
+import ua.education.eventplatform.data.utils.onSuccess
 import ua.education.eventplatform.domain.model.UserAccessProfile
+import ua.education.eventplatform.domain.usecase.catalog.GetEventsPageUseCase
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -29,6 +33,10 @@ fun SearchScreen(
 ) {
     var searchQuery by remember { mutableStateOf("") }
     var selectedStatus by remember { mutableStateOf("Всі") }
+    var searchResults by remember { mutableStateOf<List<HomeEventCard>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    val getEventsPage: GetEventsPageUseCase = koinInject()
 
     val statusFilters = remember(accessProfile.canManageAnyEvent) {
         if (accessProfile.canManageAnyEvent) {
@@ -38,15 +46,27 @@ fun SearchScreen(
         }
     }
 
-    val searchResults = remember(searchQuery) {
-        listOf(
-            HomeEventCard(1L, "Kyiv Tech Summit 2026", "IT", "15 Травня, 10:00", "КВЦ Парковий, Київ", "від 850 ₴"),
-            HomeEventCard(2L, "Океан Ельзи: Світовий тур", "Музика", "28 Травня, 19:00", "НСК Олімпійський, Київ", "від 1200 ₴"),
-            HomeEventCard(3L, "AI & Machine Learning Workshop", "IT", "05 Червня, 11:00", "Lviv Tech Lab", "від 500 ₴"),
-            HomeEventCard(4L, "Stand-up Comedy Open Mic", "Гумор", "18 Червня, 20:00", "Comedy Club, Київ", "від 300 ₴")
-        ).filter {
-            searchQuery.isBlank() || it.title.contains(searchQuery, ignoreCase = true) || it.location.contains(searchQuery, ignoreCase = true)
-        }
+    LaunchedEffect(searchQuery, selectedStatus) {
+        isLoading = true
+        errorMessage = null
+        getEventsPage(
+            page = 1,
+            pageSize = 50,
+            search = searchQuery,
+            status = selectedStatus.takeUnless { it == "Всі" }
+        ).onSuccess { page ->
+            searchResults = page.items.map { event ->
+                HomeEventCard(
+                    id = event.id,
+                    title = event.title,
+                    category = event.categoryName,
+                    date = event.startsAt,
+                    location = listOfNotNull(event.venue?.name, event.venue?.city).joinToString(", "),
+                    price = ""
+                )
+            }
+        }.onFailure { errorMessage = it }
+        isLoading = false
     }
 
     Column(
@@ -101,6 +121,14 @@ fun SearchScreen(
                 )
             }
 
+            if (isLoading) {
+                item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
+            } else if (errorMessage != null) {
+                item { Text(errorMessage.orEmpty(), color = MaterialTheme.colorScheme.error) }
+            } else if (searchResults.isEmpty()) {
+                item { Text("Подій не знайдено.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+
             items(searchResults) { event ->
                 Card(
                     modifier = Modifier
@@ -120,12 +148,6 @@ fun SearchScreen(
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
-                            Text(
-                                text = event.price,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold
-                            )
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -137,7 +159,7 @@ fun SearchScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(event.location, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(event.location.ifBlank { "Місце уточнюється" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }

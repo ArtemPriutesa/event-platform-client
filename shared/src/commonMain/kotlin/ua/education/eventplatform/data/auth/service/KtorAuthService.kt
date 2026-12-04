@@ -1,6 +1,7 @@
 package ua.education.eventplatform.data.auth.service
 
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.auth.clearAuthTokens
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import ua.education.eventplatform.data.auth.model.AuthResponseDto
@@ -40,5 +41,9 @@ class KtorAuthService(
         return httpClient.safeRequest {
             post("auth/logout")
         }
+    }
+
+    override fun clearCachedTokens() {
+        httpClient.clearAuthTokens()
     }
 }

@@ -19,6 +19,7 @@
     <string name="auth_feature_organize">Create and manage your own events effortlessly</string>
     <string name="auth_title">Sign In / Register</string>
     <string name="auth_email_label">Email</string>
+    <string name="auth_email_or_username_label">Email or username</string>
     <string name="auth_password_label">Password</string>
     <string name="auth_login_button">Sign In</string>
     <string name="auth_register_button">Register</string>
@@ -33,6 +34,10 @@
     <string name="auth_error_required">This field is required</string>
     <string name="auth_error_email">Enter a valid email address</string>
     <string name="auth_error_password_length">Password must be at least 8 characters</string>
+    <string name="auth_error_password_uppercase">Password must contain at least one uppercase letter (A-Z)</string>
+    <string name="auth_error_password_lowercase">Password must contain at least one lowercase letter (a-z)</string>
+    <string name="auth_error_password_digit">Password must contain at least one digit (0-9)</string>
+    <string name="auth_password_requirements">At least 8 characters, including A-Z, a-z, and 0-9</string>
     <string name="auth_show_password">Show password</string>
     <string name="auth_hide_password">Hide password</string>
 </resources>

@@ -12,6 +12,8 @@ import ua.education.eventplatform.data.utils.onSuccess
 import ua.education.eventplatform.domain.usecase.auth.LoginUseCase
 import ua.education.eventplatform.domain.usecase.auth.LogoutUseCase
 import ua.education.eventplatform.domain.usecase.auth.RegisterUseCase
+import ua.education.eventplatform.domain.validation.PasswordValidationError
+import ua.education.eventplatform.domain.validation.PasswordValidator
 
 class AuthViewModel(
     private val loginUseCase: LoginUseCase,
@@ -27,8 +29,22 @@ class AuthViewModel(
 
     fun onIntent(intent: AuthIntent) {
         when (intent) {
-            AuthIntent.SelectLogin -> _state.value = _state.value.copy(isRegistering = false, authError = null, authMessage = null)
-            AuthIntent.SelectRegister -> _state.value = _state.value.copy(isRegistering = true, authError = null, authMessage = null)
+            AuthIntent.SelectLogin -> _state.value = _state.value.copy(
+                isRegistering = false,
+                nameError = null,
+                emailError = null,
+                passwordError = null,
+                authError = null,
+                authMessage = null
+            )
+            AuthIntent.SelectRegister -> _state.value = _state.value.copy(
+                isRegistering = true,
+                nameError = null,
+                emailError = null,
+                passwordError = null,
+                authError = null,
+                authMessage = null
+            )
             is AuthIntent.NameChanged -> _state.value = _state.value.copy(name = intent.value, nameError = null, authMessage = null)
             is AuthIntent.EmailChanged -> _state.value = _state.value.copy(email = intent.value, emailError = null, authMessage = null)
             is AuthIntent.PasswordChanged -> _state.value = _state.value.copy(password = intent.value, passwordError = null, authMessage = null)
@@ -45,13 +61,13 @@ class AuthViewModel(
         val normalizedEmail = current.email.trim()
         val emailError = when {
             normalizedEmail.isBlank() -> AuthFieldError.REQUIRED
-            !EMAIL_REGEX.matches(normalizedEmail) -> AuthFieldError.INVALID_EMAIL
+            current.isRegistering && !EMAIL_REGEX.matches(normalizedEmail) -> AuthFieldError.INVALID_EMAIL
             else -> null
         }
-        val passwordError = when {
-            current.password.isBlank() -> AuthFieldError.REQUIRED
-            current.password.length < MIN_PASSWORD_LENGTH -> AuthFieldError.PASSWORD_TOO_SHORT
-            else -> null
+        val passwordError = if (current.isRegistering) {
+            PasswordValidator.validateForRegistration(current.password)?.toAuthFieldError()
+        } else {
+            PasswordValidator.validateForLogin(current.password)?.toAuthFieldError()
         }
 
         _state.value = current.copy(
@@ -70,7 +86,13 @@ class AuthViewModel(
             try {
                 if (current.isRegistering) {
                     registerUseCase(current.name.trim(), normalizedEmail, current.password)
-                        .onSuccess { message -> _state.value = _state.value.copy(authMessage = message) }
+                        .onSuccess { message ->
+                            _state.value = _state.value.copy(
+                                isRegistering = false,
+                                authMessage = message,
+                                authError = null
+                            )
+                        }
                         .onFailure { error ->
                             _state.value = _state.value.copy(authError = error)
                             _effects.trySend(AuthEffect.ShowError(error))
@@ -102,8 +124,15 @@ class AuthViewModel(
         }
     }
 
+    private fun PasswordValidationError.toAuthFieldError(): AuthFieldError = when (this) {
+        PasswordValidationError.REQUIRED -> AuthFieldError.REQUIRED
+        PasswordValidationError.TOO_SHORT -> AuthFieldError.PASSWORD_TOO_SHORT
+        PasswordValidationError.MISSING_UPPERCASE -> AuthFieldError.PASSWORD_MISSING_UPPERCASE
+        PasswordValidationError.MISSING_LOWERCASE -> AuthFieldError.PASSWORD_MISSING_LOWERCASE
+        PasswordValidationError.MISSING_DIGIT -> AuthFieldError.PASSWORD_MISSING_DIGIT
+    }
+
     private companion object {
-        const val MIN_PASSWORD_LENGTH = 8
         val EMAIL_REGEX = Regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")
     }
 }

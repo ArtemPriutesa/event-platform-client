@@ -11,4 +11,5 @@ interface AuthService {
     suspend fun register(request: RegisterRequestDto): Result<RegisterResponseDto>
     suspend fun refreshToken(): Result<AuthResponseDto>
     suspend fun logout(): Result<Unit>
+    fun clearCachedTokens()
 }

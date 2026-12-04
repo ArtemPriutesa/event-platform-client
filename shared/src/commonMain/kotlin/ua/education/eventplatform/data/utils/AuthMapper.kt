@@ -8,7 +8,7 @@ fun AuthResponseDto.toDomain(): AuthSession {
     return AuthSession(
         tokens = AuthTokens(
             accessToken = accessToken,
-            refreshToken = null
+            refreshToken = refreshToken
         )
     )
 }

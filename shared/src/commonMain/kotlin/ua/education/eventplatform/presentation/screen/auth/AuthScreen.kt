@@ -63,8 +63,12 @@ import eventplatform.shared.generated.resources.app_name
 import eventplatform.shared.generated.resources.app_tagline
 import eventplatform.shared.generated.resources.auth_create_account
 import eventplatform.shared.generated.resources.auth_email_label
+import eventplatform.shared.generated.resources.auth_email_or_username_label
 import eventplatform.shared.generated.resources.auth_error_email
+import eventplatform.shared.generated.resources.auth_error_password_digit
 import eventplatform.shared.generated.resources.auth_error_password_length
+import eventplatform.shared.generated.resources.auth_error_password_lowercase
+import eventplatform.shared.generated.resources.auth_error_password_uppercase
 import eventplatform.shared.generated.resources.auth_error_required
 import eventplatform.shared.generated.resources.auth_feature_discover
 import eventplatform.shared.generated.resources.auth_feature_organize
@@ -73,6 +77,7 @@ import eventplatform.shared.generated.resources.auth_hide_password
 import eventplatform.shared.generated.resources.auth_login_button
 import eventplatform.shared.generated.resources.auth_name_label
 import eventplatform.shared.generated.resources.auth_password_label
+import eventplatform.shared.generated.resources.auth_password_requirements
 import eventplatform.shared.generated.resources.auth_show_password
 import eventplatform.shared.generated.resources.auth_sign_in_title
 import eventplatform.shared.generated.resources.auth_signup_title
@@ -81,6 +86,8 @@ import eventplatform.shared.generated.resources.auth_switch_to_register
 import eventplatform.shared.generated.resources.auth_tab_login
 import eventplatform.shared.generated.resources.auth_tab_register
 import org.jetbrains.compose.resources.stringResource
+
+import ua.education.eventplatform.presentation.utils.rememberAppWindowSizeInfo
 
 @Composable
 fun AuthScreen(
@@ -91,13 +98,11 @@ fun AuthScreen(
     val passwordFocusRequester = remember { FocusRequester() }
     val colors = MaterialTheme.colorScheme
 
-    val isCompactHeight = !windowSizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
-    val isExpanded = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND) && !isCompactHeight
-    val isMedium = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND) && !isExpanded
+    val windowSizeInfo = rememberAppWindowSizeInfo(windowSizeClass)
 
     Scaffold(containerColor = colors.background) { innerPadding ->
         when {
-            isExpanded -> {
+            windowSizeInfo.isExpanded -> {
                 AuthExpandedLayout(
                     state = state,
                     passwordFocusRequester = passwordFocusRequester,
@@ -107,7 +112,7 @@ fun AuthScreen(
                         .padding(innerPadding)
                 )
             }
-            isCompactHeight -> {
+            windowSizeInfo.isCompactHeight -> {
                 AuthCompactHeightLayout(
                     state = state,
                     passwordFocusRequester = passwordFocusRequester,
@@ -117,7 +122,7 @@ fun AuthScreen(
                         .padding(innerPadding)
                 )
             }
-            isMedium -> {
+            windowSizeInfo.isMedium -> {
                 AuthMediumLayout(
                     state = state,
                     passwordFocusRequester = passwordFocusRequester,
@@ -482,7 +487,7 @@ private fun AuthFormContent(
         Spacer(Modifier.height(if (compactSpacing) 6.dp else 10.dp))
         Text(
             text = state.authMessage,
-            color = colors.primary,
+            color = colors.secondary,
             style = MaterialTheme.typography.bodySmall
         )
     }
@@ -549,7 +554,7 @@ private fun LoginForm(
     AuthField(
         value = state.email,
         onValueChange = { onIntent(AuthIntent.EmailChanged(it)) },
-        label = stringResource(Res.string.auth_email_label),
+        label = stringResource(Res.string.auth_email_or_username_label),
         error = state.emailError,
         keyboardType = KeyboardType.Email,
         onNext = { passwordFocusRequester.requestFocus() }
@@ -610,6 +615,7 @@ private fun RegisterForm(
         password = true,
         isPasswordVisible = state.isPasswordVisible,
         error = state.passwordError,
+        helperText = stringResource(Res.string.auth_password_requirements),
         modifier = Modifier.focusRequester(passwordFocusRequester),
         onDone = { onIntent(AuthIntent.Submit) }
     )
@@ -710,6 +716,7 @@ private fun AuthField(
     password: Boolean = false,
     isPasswordVisible: Boolean = false,
     error: AuthFieldError? = null,
+    helperText: String? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
     modifier: Modifier = Modifier,
     onNext: (() -> Unit)? = null,
@@ -728,8 +735,10 @@ private fun AuthField(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         isError = error != null,
-        supportingText = error?.let { fieldError ->
-            { Text(stringResource(fieldError.resource())) }
+        supportingText = when {
+            error != null -> ({ Text(stringResource(error.resource())) })
+            helperText != null -> ({ Text(helperText) })
+            else -> null
         },
         trailingIcon = if (password) {
             {
@@ -767,4 +776,7 @@ private fun AuthFieldError.resource() = when (this) {
     AuthFieldError.REQUIRED -> Res.string.auth_error_required
     AuthFieldError.INVALID_EMAIL -> Res.string.auth_error_email
     AuthFieldError.PASSWORD_TOO_SHORT -> Res.string.auth_error_password_length
+    AuthFieldError.PASSWORD_MISSING_UPPERCASE -> Res.string.auth_error_password_uppercase
+    AuthFieldError.PASSWORD_MISSING_LOWERCASE -> Res.string.auth_error_password_lowercase
+    AuthFieldError.PASSWORD_MISSING_DIGIT -> Res.string.auth_error_password_digit
 }

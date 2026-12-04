@@ -4,8 +4,48 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
-import kotlinx.serialization.SerializationException
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+
+private val errorJson = Json {
+    ignoreUnknownKeys = true
+    isLenient = true
+}
+
+@PublishedApi
+internal fun formatApiError(statusCode: Int, errorBody: String): String {
+    val parsed = runCatching {
+        val obj = errorJson.parseToJsonElement(errorBody).jsonObject
+        val detail = (obj["detail"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+        val title = (obj["title"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+        val errorsObj = obj["errors"] as? JsonObject
+        val validationMessages = errorsObj?.values
+            ?.flatMap { element ->
+                when (element) {
+                    is JsonArray -> element.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+                    is JsonPrimitive -> listOfNotNull(element.contentOrNull)
+                    else -> emptyList()
+                }
+            }
+            ?.filter { it.isNotBlank() }
+            .orEmpty()
+
+        when {
+            validationMessages.isNotEmpty() -> validationMessages.joinToString("\n")
+            detail != null -> detail
+            title != null -> title
+            else -> null
+        }
+    }.getOrNull()
+
+    return parsed ?: if (errorBody.isNotBlank()) "Error $statusCode: $errorBody" else "Error $statusCode"
+}
 
 sealed class Result<out T>  {
     data class Success<T>(val data: T) : Result<T>()
@@ -44,7 +84,7 @@ suspend inline fun <reified T> HttpResponse.handleResponse(): Result<T> {
         }
         else -> {
             val errorBody = bodyAsText()
-            Result.Failure("Error ${status.value}: $errorBody")
+            Result.Failure(formatApiError(status.value, errorBody))
         }
     }
 }

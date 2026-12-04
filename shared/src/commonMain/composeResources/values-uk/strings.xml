@@ -19,6 +19,7 @@
     <string name="auth_feature_organize">Зручне створення та управління власними подіями</string>
     <string name="auth_title">Вхід / Реєстрація</string>
     <string name="auth_email_label">Електронна пошта</string>
+    <string name="auth_email_or_username_label">Електронна пошта або логін</string>
     <string name="auth_password_label">Пароль</string>
     <string name="auth_login_button">Увійти</string>
     <string name="auth_register_button">Зареєструватися</string>
@@ -33,6 +34,10 @@
     <string name="auth_error_required">Обов’язкове поле</string>
     <string name="auth_error_email">Введіть коректну адресу електронної пошти</string>
     <string name="auth_error_password_length">Пароль має містити щонайменше 8 символів</string>
+    <string name="auth_error_password_uppercase">Пароль має містити щонайменше одну велику латинську літеру (A-Z)</string>
+    <string name="auth_error_password_lowercase">Пароль має містити щонайменше одну малу латинську літеру (a-z)</string>
+    <string name="auth_error_password_digit">Пароль має містити щонайменше одну цифру (0-9)</string>
+    <string name="auth_password_requirements">Щонайменше 8 символів, включно з A-Z, a-z та 0-9</string>
     <string name="auth_show_password">Показати пароль</string>
     <string name="auth_hide_password">Приховати пароль</string>
 </resources>

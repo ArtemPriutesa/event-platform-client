@@ -7,7 +7,13 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 
 actual val platformModule: Module = module {
-    single<HttpClientEngine> { Js.create() }
+    single<HttpClientEngine> {
+        Js.create {
+            configureRequest {
+                credentials = "include"
+            }
+        }
+    }
     single { KSafe() }
 }
 

@@ -1,6 +1,13 @@
 package ua.education.eventplatform.presentation.screen.auth
 
-enum class AuthFieldError { REQUIRED, INVALID_EMAIL, PASSWORD_TOO_SHORT }
+enum class AuthFieldError {
+    REQUIRED,
+    INVALID_EMAIL,
+    PASSWORD_TOO_SHORT,
+    PASSWORD_MISSING_UPPERCASE,
+    PASSWORD_MISSING_LOWERCASE,
+    PASSWORD_MISSING_DIGIT
+}
 
 data class AuthState(
     val isRegistering: Boolean = false,

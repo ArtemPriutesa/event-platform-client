@@ -16,29 +16,38 @@ import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.request.post
-import io.ktor.http.encodedPath
+import io.ktor.client.statement.request
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import io.ktor.http.encodedPath
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
-import org.koin.core.module.dsl.singleOf
-import org.koin.dsl.bind
 import org.koin.dsl.module
-import ua.education.eventplatform.data.local.security.SecureKeyStorage
-import ua.education.eventplatform.data.auth.service.AuthService
-import ua.education.eventplatform.data.auth.service.KtorAuthService
+import ua.education.eventplatform.data.auth.UserSessionManager
 import ua.education.eventplatform.data.auth.model.AuthResponseDto
+import ua.education.eventplatform.data.local.security.SecureKeyStorage
 import ua.education.eventplatform.data.utils.Result
 import ua.education.eventplatform.data.utils.onFailure
 import ua.education.eventplatform.data.utils.onSuccess
 import ua.education.eventplatform.domain.model.AuthTokens
+
+private val publicAuthPaths = setOf(
+    "/auth/login",
+    "/auth/register",
+    "/auth/refresh-token",
+    "/auth/verify-email",
+    "/auth/resend-verification",
+    "/auth/forgot-password",
+    "/auth/reset-password"
+)
 
 val networkModule = module {
     single { AcceptAllCookiesStorage() }
 
     single<HttpClient> {
         val secureKeyStorage: SecureKeyStorage = get()
+        val userSessionManager: UserSessionManager = get()
         val engine: HttpClientEngine = get()
         val cookiesStorage: AcceptAllCookiesStorage = get()
 
@@ -46,7 +55,6 @@ val networkModule = module {
             install(ContentNegotiation) {
                 json(
                     Json {
-                        prettyPrint = true
                         isLenient = true
                         ignoreUnknownKeys = true
                         encodeDefaults = true
@@ -72,11 +80,7 @@ val networkModule = module {
             install(Auth) {
                 bearer {
                     sendWithoutRequest { request ->
-                        request.url.encodedPath !in setOf(
-                            "/auth/login",
-                            "/auth/register",
-                            "/auth/refresh-token"
-                        )
+                        request.url.encodedPath !in publicAuthPaths
                     }
 
                     loadTokens {
@@ -91,23 +95,17 @@ val networkModule = module {
 
                     refreshTokens {
                         if (oldTokens == null) return@refreshTokens null
+                        if (response.request.url.encodedPath in publicAuthPaths) return@refreshTokens null
 
                         val refreshResult: Result<AuthResponseDto> = try {
-                            val refreshClient = HttpClient(engine) {
-                                install(ContentNegotiation) {
-                                    json(Json { ignoreUnknownKeys = true })
-                                }
-                                install(HttpCookies) {
-                                    storage = cookiesStorage
-                                }
+                            val refreshResponse = client.post("auth/refresh-token") {
+                                markAsRefreshTokenRequest()
                             }
 
-                            val response = refreshClient.post("${platformApiBaseUrl}auth/refresh-token")
-
-                            if (response.status.isSuccess()) {
-                                Result.Success(response.body<AuthResponseDto>())
+                            if (refreshResponse.status.isSuccess()) {
+                                Result.Success(refreshResponse.body<AuthResponseDto>())
                             } else {
-                                Result.Failure("Token refresh failed with status: ${response.status}")
+                                Result.Failure("Token refresh failed with status: ${refreshResponse.status}")
                             }
                         } catch (e: Exception) {
                             Result.Failure(e.message ?: "Unknown network error during refresh")
@@ -120,16 +118,18 @@ val networkModule = module {
                                 secureKeyStorage.saveAuthTokens(
                                     AuthTokens(
                                         accessToken = newTokens.accessToken,
-                                        refreshToken = null
+                                        refreshToken = newTokens.refreshToken
                                     )
                                 )
+                                userSessionManager.updateFromAccessToken(newTokens.accessToken)
                                 bearerTokens = BearerTokens(
                                     accessToken = newTokens.accessToken,
-                                    refreshToken = ""
+                                    refreshToken = newTokens.refreshToken.orEmpty()
                                 )
                             }
                             .onFailure {
                                 secureKeyStorage.clearAuthTokens()
+                                userSessionManager.clear()
                             }
 
                         bearerTokens
@@ -143,6 +143,4 @@ val networkModule = module {
             }
         }
     }
-
-    singleOf(::KtorAuthService) bind AuthService::class
 }

@@ -41,9 +41,6 @@ sealed interface Screen : NavKey {
     ) : Screen
 
     @Serializable
-    data class Checkout(val reservationId: Long) : Screen
-
-    @Serializable
     data class OrderDetails(val orderId: Long) : Screen
 
     // === Квитки та валідація (Ticketing Service) ===
@@ -75,6 +72,13 @@ sealed interface Screen : NavKey {
         val eventTitle: String,
         val ticketPublicId: String? = null
     ) : Screen
+
+    // === Платежі та адміністрування (Payments.Api & Auth.Api UsersController) ===
+    @Serializable
+    data object Payments : Screen
+
+    @Serializable
+    data object UsersManagement : Screen
 }
 
 @Serializable
@@ -87,6 +91,9 @@ sealed class MainTab(val title: String) : NavKey {
 
     @Serializable
     data object Tickets : MainTab("Квитки")
+
+    @Serializable
+    data object Management : MainTab("Керування")
 
     @Serializable
     data object Profile : MainTab("Профіль")

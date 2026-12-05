@@ -8,6 +8,12 @@ plugins {
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinxSerialization)
     alias(libs.plugins.koin.compiler)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.androidx.room)
+}
+
+room {
+    schemaDirectory("$projectDir/schemas")
 }
 
 kotlin {
@@ -17,8 +23,7 @@ kotlin {
         browser()
         binaries.executable()
     }
-    
-    @OptIn(ExperimentalWasmDsl::class)
+
     wasmJs {
         browser()
         binaries.executable()
@@ -45,15 +50,30 @@ kotlin {
        }
     }
     
+    applyDefaultHierarchyTemplate()
+
     sourceSets {
-        androidMain.dependencies {
-            implementation(libs.compose.uiToolingPreview)
-            implementation(libs.compose.uiTooling)
-            implementation(libs.koin.android)
-            implementation(libs.ktor.client.android)
+        val nonWebMain = create("nonWebMain") {
+            dependsOn(commonMain.get())
+            dependencies {
+                implementation(libs.androidx.room.runtime)
+                implementation(libs.androidx.sqlite.bundled)
+            }
         }
-        jvmMain.dependencies {
-            implementation(libs.ktor.client.cio)
+        androidMain {
+            dependsOn(nonWebMain)
+            dependencies {
+                implementation(libs.compose.uiToolingPreview)
+                implementation(libs.compose.uiTooling)
+                implementation(libs.koin.android)
+                implementation(libs.ktor.client.android)
+            }
+        }
+        jvmMain {
+            dependsOn(nonWebMain)
+            dependencies {
+                implementation(libs.ktor.client.cio)
+            }
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -102,4 +122,6 @@ kotlin {
 
 dependencies {
     androidRuntimeClasspath(libs.compose.uiTooling)
+    add("kspAndroid", libs.androidx.room.compiler)
+    add("kspJvm", libs.androidx.room.compiler)
 }

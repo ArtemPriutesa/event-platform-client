@@ -10,23 +10,26 @@ androidx-espresso = "3.7.0"
 androidx-lifecycle = "2.11.0"
 navigation3 = "1.2.0"
 androidx-testExt = "1.3.0"
-composeMultiplatform = "1.12.2"
+composeMultiplatform = "1.13.0"
 androidx-paging = "3.5.3"
 kotlinx-collections-immutable = "0.5.2"
 junit = "4.13.2"
-kotlin = "2.4.21"
-kotlin-wrappers = "2026.11.4"
+kotlin = "2.5.0"
+kotlin-wrappers = "2026.12.0"
 kotlinx-coroutines = "1.11.0"
 kotlinx-serialization = "1.13.0"
-material3 = "1.12.0-alpha03"
+material3 = "1.13.0"
 material3Adaptive = "1.3.0"
 kermit = "2.2.0"
 materialIconsExtended = "1.7.3"
 multiplatformSettings = "1.3.0"
 koin = "4.2.2"
 koin-plugin = "1.2.3"
-ktor = "3.6.1"
+ktor = "3.6.2"
 ksafe = "3.3.2"
+room = "2.8.5"
+ksp = "2.3.14"
+sqlite = "2.7.1"
 
 
 [libraries]
@@ -77,6 +80,9 @@ ktor-client-cio = { module = "io.ktor:ktor-client-cio", version.ref = "ktor" }
 ktor-client-js = { module = "io.ktor:ktor-client-js", version.ref = "ktor" }
 ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
 ksafe = { module = "eu.anifantakis:ksafe", version.ref = "ksafe" }
+androidx-sqlite-bundled = { group = "androidx.sqlite", name = "sqlite-bundled", version.ref = "sqlite" }
+androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
+androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
 
 
 [plugins]
@@ -88,3 +94,5 @@ kotlinJvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlinxSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 koin-compiler = { id = "io.insert-koin.compiler.plugin", version.ref = "koin-plugin" }
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+androidx-room = { id = "androidx.room", version.ref = "room" }

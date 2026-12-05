@@ -12,4 +12,4 @@ actual val platformModule: Module = module {
     single { KSafe(androidContext()) }
 }
 
-actual val platformApiBaseUrl: String = "http://192.168.0.103:5000/"
+actual val platformApiBaseUrl: String = "http://192.168.31.236:5000/"

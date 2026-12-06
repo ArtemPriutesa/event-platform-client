@@ -27,12 +27,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
@@ -112,6 +114,7 @@ fun HomeScreen(
         canCreateEvent = accessProfile.canCreateEvent,
         onSelectCategory = viewModel::selectCategory,
         onSelectEvent = viewModel::selectEvent,
+        onToggleSaveEvent = viewModel::toggleSaveTicket,
         onRefreshAll = {
             viewModel.loadCategories()
             events.refresh()
@@ -129,6 +132,7 @@ fun HomeScreenContent(
     canCreateEvent: Boolean = false,
     onSelectCategory: (Long?) -> Unit,
     onSelectEvent: (CatalogEvent?) -> Unit,
+    onToggleSaveEvent: (CatalogEvent) -> Unit,
     onRefreshAll: () -> Unit,
     onOpenFullEventDetails: (Long) -> Unit,
     onCreateEventClick: () -> Unit,
@@ -163,6 +167,7 @@ fun HomeScreenContent(
                             navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, event.id)
                         }
                     },
+                    onToggleSaveEvent = onToggleSaveEvent,
                     onRefreshAll = onRefreshAll,
                     onCreateEventClick = onCreateEventClick
                 )
@@ -172,12 +177,14 @@ fun HomeScreenContent(
             AnimatedPane {
                 EventDetailPane(
                     event = selectedEvent,
+                    isSaved = selectedEvent != null && selectedEvent.id in uiState.savedEventIds,
                     showBackButton = navigator.canNavigateBack(),
                     onBackClick = {
                         coroutineScope.launch {
                             navigator.navigateBack()
                         }
                     },
+                    onToggleSave = { selectedEvent?.let(onToggleSaveEvent) },
                     onOpenFullDetails = onOpenFullEventDetails
                 )
             }
@@ -194,6 +201,7 @@ private fun EventsListPane(
     canCreateEvent: Boolean,
     onSelectCategory: (Long?) -> Unit,
     onEventSelected: (CatalogEvent) -> Unit,
+    onToggleSaveEvent: (CatalogEvent) -> Unit,
     onRefreshAll: () -> Unit,
     onCreateEventClick: () -> Unit
 ) {
@@ -390,7 +398,9 @@ private fun EventsListPane(
                 CatalogEventCard(
                     event = event,
                     isSelected = event.id == selectedEventId,
-                    onClick = { onEventSelected(event) }
+                    isSaved = event.id in uiState.savedEventIds,
+                    onClick = { onEventSelected(event) },
+                    onToggleSave = { onToggleSaveEvent(event) }
                 )
             }
         }
@@ -427,7 +437,9 @@ private fun EventsListPane(
 private fun CatalogEventCard(
     event: CatalogEvent,
     isSelected: Boolean,
-    onClick: () -> Unit
+    isSaved: Boolean,
+    onClick: () -> Unit,
+    onToggleSave: () -> Unit
 ) {
     val containerColor = if (isSelected) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
@@ -466,6 +478,13 @@ private fun CatalogEventCard(
                 if (event.status.isNotBlank()) {
                     Spacer(modifier = Modifier.width(8.dp))
                     StatusBadge(status = event.status)
+                }
+                IconButton(onClick = onToggleSave) {
+                    Icon(
+                        imageVector = if (isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                        contentDescription = if (isSaved) "Видалити збережений квиток" else "Зберегти квиток",
+                        tint = if (isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
 
@@ -522,8 +541,10 @@ private fun CatalogEventCard(
 @Composable
 private fun EventDetailPane(
     event: CatalogEvent?,
+    isSaved: Boolean,
     showBackButton: Boolean,
     onBackClick: () -> Unit,
+    onToggleSave: () -> Unit,
     onOpenFullDetails: (Long) -> Unit
 ) {
     if (event == null) {
@@ -705,6 +726,24 @@ private fun EventDetailPane(
             }
         }
 
+        OutlinedButton(
+            onClick = onToggleSave,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+            shape = RoundedCornerShape(12.dp)
+        ) {
+            Icon(
+                imageVector = if (isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                contentDescription = null
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = if (isSaved) "Видалити збережений квиток" else "Зберегти квиток локально",
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+
         Button(
             onClick = { onOpenFullDetails(event.id) },
             modifier = Modifier
@@ -848,6 +887,7 @@ fun HomeScreenPreview() {
             events = pagingItems,
             onSelectCategory = {},
             onSelectEvent = {},
+            onToggleSaveEvent = {},
             onRefreshAll = {},
             onOpenFullEventDetails = {},
             onCreateEventClick = {}

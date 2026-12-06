@@ -20,18 +20,23 @@ import ua.education.eventplatform.domain.model.CatalogCategory
 import ua.education.eventplatform.domain.model.CatalogEvent
 import ua.education.eventplatform.domain.usecase.catalog.GetCategoriesUseCase
 import ua.education.eventplatform.domain.usecase.catalog.GetEventsPageUseCase
+import ua.education.eventplatform.domain.usecase.tickets.ObserveSavedEventIdsUseCase
+import ua.education.eventplatform.domain.usecase.tickets.ToggleSavedTicketUseCase
 
 data class HomeUiState(
     val categories: List<CatalogCategory> = emptyList(),
     val isCategoriesLoading: Boolean = false,
     val categoriesError: String? = null,
     val selectedCategoryId: Long? = null,
-    val selectedEvent: CatalogEvent? = null
+    val selectedEvent: CatalogEvent? = null,
+    val savedEventIds: Set<Long> = emptySet()
 )
 
 class HomeViewModel(
     private val getEventsPageUseCase: GetEventsPageUseCase,
-    private val getCategoriesUseCase: GetCategoriesUseCase
+    private val getCategoriesUseCase: GetCategoriesUseCase,
+    private val observeSavedEventIdsUseCase: ObserveSavedEventIdsUseCase,
+    private val toggleSavedTicketUseCase: ToggleSavedTicketUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -60,6 +65,21 @@ class HomeViewModel(
 
     init {
         loadCategories()
+        observeSavedEvents()
+    }
+
+    private fun observeSavedEvents() {
+        viewModelScope.launch {
+            observeSavedEventIdsUseCase().collect { ids ->
+                _uiState.update { it.copy(savedEventIds = ids) }
+            }
+        }
+    }
+
+    fun toggleSaveTicket(event: CatalogEvent) {
+        viewModelScope.launch {
+            toggleSavedTicketUseCase(event)
+        }
     }
 
     fun loadCategories() {

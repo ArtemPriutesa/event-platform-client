@@ -15,10 +15,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -32,20 +34,25 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import ua.education.eventplatform.data.utils.onFailure
 import ua.education.eventplatform.data.utils.onSuccess
 import ua.education.eventplatform.domain.model.CatalogEvent
 import ua.education.eventplatform.domain.model.UserAccessProfile
 import ua.education.eventplatform.domain.repository.EventCatalogRepository
+import ua.education.eventplatform.domain.usecase.tickets.ObserveSavedEventIdsUseCase
+import ua.education.eventplatform.domain.usecase.tickets.ToggleSavedTicketUseCase
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,6 +63,10 @@ fun EventDetailsScreen(
     onEditEvent: (eventId: Long) -> Unit
 ) {
     val repository: EventCatalogRepository = koinInject()
+    val observeSavedEventIds: ObserveSavedEventIdsUseCase = koinInject()
+    val toggleSavedTicket: ToggleSavedTicketUseCase = koinInject()
+    val savedEventIds by observeSavedEventIds().collectAsState(initial = emptySet())
+    val coroutineScope = rememberCoroutineScope()
     var event by remember(eventId) { mutableStateOf<CatalogEvent?>(null) }
     var isLoading by remember(eventId) { mutableStateOf(true) }
     var errorMessage by remember(eventId) { mutableStateOf<String?>(null) }
@@ -78,6 +89,20 @@ fun EventDetailsScreen(
                     }
                 },
                 actions = {
+                    event?.let { currentEvent ->
+                        val isSaved = currentEvent.id in savedEventIds
+                        IconButton(
+                            onClick = {
+                                coroutineScope.launch { toggleSavedTicket(currentEvent) }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = if (isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                                contentDescription = if (isSaved) "Видалити збережений квиток" else "Зберегти квиток",
+                                tint = if (isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                     if (event != null && accessProfile.canManageEvent()) {
                         IconButton(onClick = { onEditEvent(eventId) }) {
                             Icon(Icons.Default.Edit, contentDescription = "Редагувати подію")

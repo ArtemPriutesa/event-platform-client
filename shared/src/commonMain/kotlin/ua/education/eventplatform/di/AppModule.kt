@@ -28,6 +28,7 @@ val appModule = module {
         networkModule,
         authModule,
         catalogModule,
+        ticketsModule,
         adminModule,
         onboardingModule
     )

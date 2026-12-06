@@ -1,5 +1,6 @@
 package ua.education.eventplatform.data.local.database
 
+import androidx.room.AutoMigration
 import androidx.room.ConstructedBy
 import androidx.room.Database
 import androidx.room.RoomDatabase
@@ -19,7 +20,10 @@ import ua.education.eventplatform.data.local.database.entity.ReservationEntity
         EventVenueEntity::class,
         EventTagEntity::class
     ],
-    version = 1
+    version = 2,
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2)
+    ]
 )
 @ConstructedBy(EventPlatformDatabaseConstructor::class)
 abstract class EventPlatformDatabase : RoomDatabase() {

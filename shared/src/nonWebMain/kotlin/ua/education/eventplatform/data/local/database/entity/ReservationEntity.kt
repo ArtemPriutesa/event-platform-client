@@ -1,9 +1,12 @@
 package ua.education.eventplatform.data.local.database.entity
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
-
+/**
+ * Основна сутність збереженого квитка/бронювання на подію каталогу (таблиця `reservations`).
+ */
 @Entity(tableName = "reservations")
 data class ReservationEntity(
     @PrimaryKey
@@ -21,6 +24,7 @@ data class ReservationEntity(
     val ticketCode: String,
     val ticketTypeName: String = "Standard",
     val savedAtEpochMillis: Long,
-    // Зайвий стовпець, доданий навмисно для подальшої міграції (ЛР №10)
-    val legacyReservationFlag: String? = null
+    val legacyReservationFlag: String? = null,
+    @ColumnInfo(defaultValue = "General")
+    val seatSection: String = "General"
 )

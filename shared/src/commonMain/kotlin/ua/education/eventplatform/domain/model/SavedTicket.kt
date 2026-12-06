@@ -25,6 +25,7 @@ data class SavedTicket(
     val status: String,
     val ticketCode: String,
     val ticketTypeName: String = "Standard",
+    val seatSection: String = "General",
     val savedAtEpochMillis: Long,
     val venue: SavedTicketVenue? = null,
     val tags: List<String> = emptyList()

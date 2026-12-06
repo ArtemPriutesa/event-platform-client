@@ -113,6 +113,7 @@ class RoomSavedTicketRepository(
             status = reservation.status,
             ticketCode = reservation.ticketCode,
             ticketTypeName = reservation.ticketTypeName,
+            seatSection = reservation.seatSection,
             savedAtEpochMillis = reservation.savedAtEpochMillis,
             venue = venue?.let { v ->
                 SavedTicketVenue(

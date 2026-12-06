@@ -58,13 +58,17 @@ class RoomSavedTicketRepository(
 
         val venue = event.venue
         if (venue != null) {
+            val (street, building) = splitAddress(venue.address)
             eventVenueDao.insert(
                 EventVenueEntity(
                     eventId = event.id,
                     name = venue.name,
-                    address = venue.address,
+                    street = street,
+                    building = building,
                     city = venue.city,
-                    capacity = venue.capacity
+                    country = venue.country.ifBlank { "Ukraine" },
+                    capacity = venue.capacity,
+                    capacityTier = computeCapacityTier(venue.capacity)
                 )
             )
         } else {
@@ -118,13 +122,30 @@ class RoomSavedTicketRepository(
             venue = venue?.let { v ->
                 SavedTicketVenue(
                     name = v.name,
-                    address = v.address,
+                    address = listOf(v.street, v.building).filter { it.isNotBlank() }.joinToString(", "),
                     city = v.city,
-                    capacity = v.capacity
+                    country = v.country,
+                    capacity = v.capacity,
+                    capacityTier = v.capacityTier
                 )
             },
             tags = tags.map { it.tagName }
         )
+    }
+
+    private fun splitAddress(rawAddress: String): Pair<String, String> {
+        val commaIndex = rawAddress.indexOf(',')
+        return if (commaIndex >= 0) {
+            rawAddress.substring(0, commaIndex).trim() to rawAddress.substring(commaIndex + 1).trim()
+        } else {
+            rawAddress.trim() to ""
+        }
+    }
+
+    private fun computeCapacityTier(capacity: Int): String = when {
+        capacity >= 500 -> "Large"
+        capacity >= 150 -> "Medium"
+        else -> "Small"
     }
 
     private fun buildTicketCode(event: CatalogEvent): String {

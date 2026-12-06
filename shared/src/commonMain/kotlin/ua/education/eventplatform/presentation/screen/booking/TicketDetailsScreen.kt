@@ -141,7 +141,7 @@ fun TicketDetailsScreen(
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Text(
-                                text = "${savedTicket.ticketTypeName} • ${savedTicket.status}",
+                                text = "${savedTicket.ticketTypeName} • ${savedTicket.seatSection} • ${savedTicket.status}",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
                             )
@@ -184,10 +184,13 @@ fun TicketDetailsScreen(
                             )
                             savedTicket.venue?.let { venue ->
                                 HorizontalDivider()
+                                val fullLocation = listOf(venue.address, venue.city, venue.country)
+                                    .filter { it.isNotBlank() }
+                                    .joinToString(", ")
                                 TicketInfoRow(
                                     icon = Icons.Default.LocationOn,
                                     title = venue.name,
-                                    subtitle = "${venue.address}, ${venue.city} (${venue.capacity} місць)"
+                                    subtitle = "$fullLocation (${venue.capacity} місць${venue.capacityTier.takeIf { it.isNotBlank() }?.let { ", $it" } ?: ""})"
                                 )
                             }
                             if (savedTicket.organizerName.isNotBlank()) {

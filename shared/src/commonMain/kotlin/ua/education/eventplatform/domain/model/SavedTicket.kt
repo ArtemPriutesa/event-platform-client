@@ -7,7 +7,9 @@ data class SavedTicketVenue(
     val name: String,
     val address: String,
     val city: String,
-    val capacity: Int
+    val country: String = "",
+    val capacity: Int,
+    val capacityTier: String = ""
 )
 
 @Serializable

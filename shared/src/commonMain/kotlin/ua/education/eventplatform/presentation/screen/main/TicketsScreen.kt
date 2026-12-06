@@ -273,7 +273,7 @@ private fun SavedTicketCard(
 
             if (ticket.categoryName.isNotBlank()) {
                 Text(
-                    text = "${ticket.categoryName} • ${ticket.ticketTypeName}",
+                    text = "${ticket.categoryName} • ${ticket.ticketTypeName} • ${ticket.seatSection}",
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold,
                     style = MaterialTheme.typography.bodyMedium
@@ -323,8 +323,11 @@ private fun SavedTicketCard(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.width(6.dp))
+                    val venueLocation = listOf(venue.name, venue.city, venue.country)
+                        .filter { it.isNotBlank() }
+                        .joinToString(", ")
                     Text(
-                        text = "${venue.name}, ${venue.city} (${venue.capacity} місць)",
+                        text = "$venueLocation (${venue.capacity} місць${venue.capacityTier.takeIf { it.isNotBlank() }?.let { ", $it" } ?: ""})",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

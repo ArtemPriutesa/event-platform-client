@@ -57,7 +57,13 @@ class SettingsSavedTicketRepository(
                     name = venue.name,
                     address = venue.address,
                     city = venue.city,
-                    capacity = venue.capacity
+                    country = venue.country,
+                    capacity = venue.capacity,
+                    capacityTier = when {
+                        venue.capacity >= 500 -> "Large"
+                        venue.capacity >= 150 -> "Medium"
+                        else -> "Small"
+                    }
                 )
             },
             tags = event.tags

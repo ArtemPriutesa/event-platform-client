@@ -50,7 +50,7 @@ class RoomSavedTicketRepository(
             endsAt = event.endsAt,
             status = event.status.ifBlank { "Issued" },
             ticketCode = buildTicketCode(event),
-            ticketTypeName = "Standard",
+            ticketTier = "Standard",
             savedAtEpochMillis = nowMillis
         )
 
@@ -112,7 +112,7 @@ class RoomSavedTicketRepository(
             endsAt = reservation.endsAt,
             status = reservation.status,
             ticketCode = reservation.ticketCode,
-            ticketTypeName = reservation.ticketTypeName,
+            ticketTypeName = reservation.ticketTier,
             seatSection = reservation.seatSection,
             savedAtEpochMillis = reservation.savedAtEpochMillis,
             venue = venue?.let { v ->

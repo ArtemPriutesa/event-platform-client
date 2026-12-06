@@ -22,7 +22,7 @@ data class ReservationEntity(
     val endsAt: String,
     val status: String,
     val ticketCode: String,
-    val ticketTypeName: String = "Standard",
+    val ticketTier: String = "Standard",
     val savedAtEpochMillis: Long,
     val legacyReservationFlag: String? = null,
     @ColumnInfo(defaultValue = "General")

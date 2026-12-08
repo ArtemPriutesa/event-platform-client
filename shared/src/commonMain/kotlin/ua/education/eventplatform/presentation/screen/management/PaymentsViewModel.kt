@@ -53,6 +53,7 @@ class PaymentsViewModel(
             paymentsRepository.processPayment(orderId, amount, currency)
                 .onSuccess { op ->
                     _uiState.update { it.copy(isSubmitting = false, lastOperation = op, error = null) }
+                    loadPayments()
                 }
                 .onFailure { err ->
                     _uiState.update { it.copy(isSubmitting = false, error = err) }
@@ -72,6 +73,7 @@ class PaymentsViewModel(
             paymentsRepository.refundPayment(transactionId, orderId, amount)
                 .onSuccess { op ->
                     _uiState.update { it.copy(isSubmitting = false, lastOperation = op, error = null) }
+                    loadPayments()
                 }
                 .onFailure { err ->
                     _uiState.update { it.copy(isSubmitting = false, error = err) }

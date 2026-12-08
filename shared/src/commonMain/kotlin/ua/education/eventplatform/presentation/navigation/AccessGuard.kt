@@ -73,7 +73,7 @@ fun AccessDeniedScreen(
                 .padding(innerPadding)
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
         ) {
             Text(
                 text = "Ця сторінка недоступна.",
@@ -81,10 +81,22 @@ fun AccessDeniedScreen(
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
             )
+            Text(
+                text = "Ваша поточна роль: $currentRoleLabel",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = "Необхідний доступ: $requiredDescription",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
             Button(
                 onClick = onBackClick,
                 shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth().height(48.dp)
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp)
             ) {
                 Text("Повернутися", fontWeight = FontWeight.SemiBold)
             }

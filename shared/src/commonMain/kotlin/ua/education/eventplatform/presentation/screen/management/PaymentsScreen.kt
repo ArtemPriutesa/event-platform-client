@@ -58,13 +58,13 @@ fun PaymentsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
-    var processOrderId by remember { mutableStateOf("ORD-2001") }
-    var processAmount by remember { mutableStateOf("100.00") }
+    var processOrderId by remember { mutableStateOf("") }
+    var processAmount by remember { mutableStateOf("") }
     var processCurrency by remember { mutableStateOf("USD") }
 
     var refundTxId by remember { mutableStateOf("") }
-    var refundOrderId by remember { mutableStateOf("ORD-1001") }
-    var refundAmount by remember { mutableStateOf("50.00") }
+    var refundOrderId by remember { mutableStateOf("") }
+    var refundAmount by remember { mutableStateOf("") }
 
     LaunchedEffect(accessProfile.canViewPayments) {
         if (accessProfile.canViewPayments) {
@@ -108,12 +108,21 @@ fun PaymentsScreen(
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = errorMessage,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(14.dp)
-                    )
+                    Row(
+                        modifier = Modifier.padding(14.dp).fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = errorMessage,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f)
+                        )
+                        androidx.compose.material3.TextButton(onClick = viewModel::clearFeedback) {
+                            Text("OK")
+                        }
+                    }
                 }
             }
 

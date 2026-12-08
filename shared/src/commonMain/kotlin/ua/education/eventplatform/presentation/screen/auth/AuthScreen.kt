@@ -566,6 +566,7 @@ private fun LoginForm(
         label = stringResource(Res.string.auth_password_label),
         password = true,
         isPasswordVisible = state.isPasswordVisible,
+        onTogglePasswordVisibility = { onIntent(AuthIntent.TogglePasswordVisibility) },
         error = state.passwordError,
         modifier = Modifier.focusRequester(passwordFocusRequester),
         onDone = { onIntent(AuthIntent.Submit) }
@@ -591,12 +592,13 @@ private fun RegisterForm(
     onIntent: (AuthIntent) -> Unit,
     compactSpacing: Boolean = false
 ) {
+    val emailFocusRequester = remember { FocusRequester() }
     AuthField(
         value = state.name,
         onValueChange = { onIntent(AuthIntent.NameChanged(it)) },
         label = stringResource(Res.string.auth_name_label),
         error = state.nameError,
-        onNext = { passwordFocusRequester.requestFocus() }
+        onNext = { emailFocusRequester.requestFocus() }
     )
     Spacer(Modifier.height(if (compactSpacing) 8.dp else 14.dp))
     AuthField(
@@ -605,6 +607,7 @@ private fun RegisterForm(
         label = stringResource(Res.string.auth_email_label),
         error = state.emailError,
         keyboardType = KeyboardType.Email,
+        modifier = Modifier.focusRequester(emailFocusRequester),
         onNext = { passwordFocusRequester.requestFocus() }
     )
     Spacer(Modifier.height(if (compactSpacing) 8.dp else 14.dp))
@@ -614,6 +617,7 @@ private fun RegisterForm(
         label = stringResource(Res.string.auth_password_label),
         password = true,
         isPasswordVisible = state.isPasswordVisible,
+        onTogglePasswordVisibility = { onIntent(AuthIntent.TogglePasswordVisibility) },
         error = state.passwordError,
         helperText = stringResource(Res.string.auth_password_requirements),
         modifier = Modifier.focusRequester(passwordFocusRequester),
@@ -715,6 +719,7 @@ private fun AuthField(
     label: String,
     password: Boolean = false,
     isPasswordVisible: Boolean = false,
+    onTogglePasswordVisibility: (() -> Unit)? = null,
     error: AuthFieldError? = null,
     helperText: String? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
@@ -742,11 +747,15 @@ private fun AuthField(
         },
         trailingIcon = if (password) {
             {
-                Icon(
-                    imageVector = if (isPasswordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                androidx.compose.material3.IconButton(
+                    onClick = { onTogglePasswordVisibility?.invoke() }
+                ) {
+                    Icon(
+                        imageVector = if (isPasswordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                        contentDescription = if (isPasswordVisible) "Сховати пароль" else "Показати пароль",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         } else null,
         keyboardOptions = KeyboardOptions(

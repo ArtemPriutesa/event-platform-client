@@ -49,7 +49,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import ua.education.eventplatform.domain.model.PlatformUser
 import ua.education.eventplatform.domain.model.UserAccessProfile
 
-private val BACKEND_ASSIGNABLE_ROLES = listOf("User", "Organizer", "Admin")
+private val BACKEND_ASSIGNABLE_ROLES = listOf("User", "Organizer", "Manager", "Admin")
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -138,6 +138,14 @@ fun UsersManagementScreen(
                         CircularProgressIndicator()
                     }
                 }
+            } else if (uiState.users.isEmpty()) {
+                item {
+                    Text(
+                        text = "Користувачів не знайдено.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 24.dp)
+                    )
+                }
             } else {
                 items(uiState.users, key = { it.id }) { user ->
                     val isCurrentUser = user.id == accessProfile.userId
@@ -195,9 +203,10 @@ fun UsersManagementScreen(
                             ) {
                                 BACKEND_ASSIGNABLE_ROLES.forEach { role ->
                                     val assigned = user.roles.any { it.equals(role, ignoreCase = true) }
+                                    val preventSelfAdminRemoval = isCurrentUser && assigned && role.equals("Admin", ignoreCase = true)
                                     FilterChip(
                                         selected = assigned,
-                                        enabled = !isBusy,
+                                        enabled = !isBusy && !preventSelfAdminRemoval,
                                         onClick = { viewModel.toggleRole(user, role) },
                                         label = { Text(role) }
                                     )

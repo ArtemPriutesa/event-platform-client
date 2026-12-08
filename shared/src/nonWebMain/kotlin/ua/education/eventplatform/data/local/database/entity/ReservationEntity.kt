@@ -4,9 +4,6 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
-/**
- * Основна сутність збереженого квитка/бронювання на подію каталогу (таблиця `reservations`).
- */
 @Entity(tableName = "reservations")
 data class ReservationEntity(
     @PrimaryKey

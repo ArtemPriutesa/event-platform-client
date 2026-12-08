@@ -5,14 +5,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/**
- * Локація події (зв'язок 1:1 з [ReservationEntity]).
- *
- * Версія 4:
- * - Стовпець `address` розділено на `street` і `building`;
- * - Додано `country` (з `VenueResponseDto`) та `capacityTier` (Small / Medium / Large);
- * - Додано індекс на `city`.
- */
+
 @Entity(
     tableName = "event_venues",
     foreignKeys = [

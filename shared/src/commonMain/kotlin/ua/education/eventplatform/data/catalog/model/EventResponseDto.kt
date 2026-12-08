@@ -45,3 +45,33 @@ data class EventsPageDto(
     val totalCount: Int,
     val hasMore: Boolean
 )
+
+@Serializable
+data class VenueRequestDto(
+    val name: String,
+    val address: String,
+    val city: String,
+    val country: String,
+    val capacity: Int
+)
+
+@Serializable
+data class CreateEventRequestDto(
+    val organizerId: Long,
+    val categoryId: Long,
+    val title: String,
+    val description: String? = null,
+    val startsAt: String,
+    val endsAt: String,
+    val venue: VenueRequestDto
+)
+
+@Serializable
+data class UpdateEventRequestDto(
+    val categoryId: Long,
+    val title: String,
+    val description: String? = null,
+    val startsAt: String,
+    val endsAt: String,
+    val venue: VenueRequestDto
+)

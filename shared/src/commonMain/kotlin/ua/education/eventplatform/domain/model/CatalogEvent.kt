@@ -30,6 +30,35 @@ data class CatalogCategory(
     val description: String? = null
 )
 
+data class CatalogOrganizer(
+    val id: Long,
+    val name: String
+)
+
+data class CatalogTag(
+    val id: Long,
+    val name: String
+)
+
+data class CreateEventPayload(
+    val organizerId: Long,
+    val categoryId: Long,
+    val title: String,
+    val description: String?,
+    val startsAt: String,
+    val endsAt: String,
+    val venue: EventVenue
+)
+
+data class UpdateEventPayload(
+    val categoryId: Long,
+    val title: String,
+    val description: String?,
+    val startsAt: String,
+    val endsAt: String,
+    val venue: EventVenue
+)
+
 data class EventsPage(
     val items: List<CatalogEvent>,
     val page: Int,

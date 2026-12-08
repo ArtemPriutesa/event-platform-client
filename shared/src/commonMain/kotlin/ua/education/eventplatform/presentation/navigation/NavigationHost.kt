@@ -199,6 +199,18 @@ fun NavigationHost() {
                         onBackClick = navigateBack,
                         onEditEvent = { eventId ->
                             backStack.add(Screen.EditEvent(eventId))
+                        },
+                        onBookTickets = { eventId, eventPublicId, eventTitle ->
+                            backStack.add(Screen.BookTickets(eventId, eventPublicId, eventTitle))
+                        },
+                        onOpenReviews = { eventPublicId, eventTitle ->
+                            backStack.add(Screen.EventReviews(eventPublicId, eventTitle))
+                        },
+                        onManageTicketTypes = { eventPublicId, eventTitle ->
+                            backStack.add(Screen.ManageTicketTypes(eventPublicId, eventTitle))
+                        },
+                        onCategoryClick = { categoryId, categoryName ->
+                            backStack.add(Screen.CategoryEvents(categoryId, categoryName))
                         }
                     )
                 }
@@ -263,8 +275,17 @@ fun NavigationHost() {
                     onBackClick = navigateBack
                 ) {
                     BookTicketsScreen(
+                        eventId = route.eventId,
+                        eventPublicId = route.eventPublicId,
                         eventTitle = route.eventTitle,
-                        onBackClick = navigateBack
+                        accessProfile = accessProfile,
+                        onBackClick = navigateBack,
+                        onReservationCreated = { reservationId ->
+                            if (backStack.size > 1) {
+                                backStack.removeLastOrNull()
+                            }
+                            backStack.add(Screen.OrderDetails(reservationId))
+                        }
                     )
                 }
             }
@@ -278,6 +299,7 @@ fun NavigationHost() {
                 ) {
                     OrderDetailsScreen(
                         orderId = route.orderId,
+                        accessProfile = accessProfile,
                         onBackClick = navigateBack,
                         onTicketClick = { ticketPublicId, eventTitle ->
                             backStack.add(Screen.TicketDetails(ticketPublicId, eventTitle))
@@ -368,6 +390,7 @@ fun NavigationHost() {
                         eventPublicId = route.eventPublicId,
                         eventTitle = route.eventTitle,
                         ticketPublicId = route.ticketPublicId,
+                        accessProfile = accessProfile,
                         onBackClick = navigateBack,
                         onReviewSubmitted = navigateBack
                     )

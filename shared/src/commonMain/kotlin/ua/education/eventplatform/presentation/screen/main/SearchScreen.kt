@@ -1,7 +1,17 @@
 package ua.education.eventplatform.presentation.screen.main
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -13,61 +23,52 @@ import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
-import ua.education.eventplatform.data.utils.onFailure
-import ua.education.eventplatform.data.utils.onSuccess
-import ua.education.eventplatform.domain.model.CatalogEvent
+import org.koin.compose.viewmodel.koinViewModel
 import ua.education.eventplatform.domain.model.UserAccessProfile
-import ua.education.eventplatform.domain.usecase.catalog.GetEventsPageUseCase
-import ua.education.eventplatform.domain.usecase.tickets.ObserveSavedEventIdsUseCase
-import ua.education.eventplatform.domain.usecase.tickets.ToggleSavedTicketUseCase
+import ua.education.eventplatform.presentation.utils.formatIsoDateTime
+
+private data class StatusOption(val apiValue: String, val label: String)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchScreen(
     accessProfile: UserAccessProfile,
     onEventClick: (Long) -> Unit,
-    onCategoryClick: (Long, String) -> Unit
+    onCategoryClick: (Long, String) -> Unit,
+    viewModel: SearchViewModel = koinViewModel()
 ) {
-    var searchQuery by remember { mutableStateOf("") }
-    var selectedStatus by remember { mutableStateOf("Всі") }
-    var searchResults by remember { mutableStateOf<List<CatalogEvent>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(false) }
-    var errorMessage by remember { mutableStateOf<String?>(null) }
-    val getEventsPage: GetEventsPageUseCase = koinInject()
-    val observeSavedEventIds: ObserveSavedEventIdsUseCase = koinInject()
-    val toggleSavedTicket: ToggleSavedTicketUseCase = koinInject()
-    val savedEventIds by observeSavedEventIds().collectAsState(initial = emptySet())
-    val coroutineScope = rememberCoroutineScope()
+    val state by viewModel.uiState.collectAsState()
 
     val statusFilters = remember(accessProfile.canManageAnyEvent) {
-        if (accessProfile.canManageAnyEvent) {
-            listOf("Всі", "Published", "Draft", "Finished")
-        } else {
-            listOf("Всі", "Published", "Finished")
+        buildList {
+            add(StatusOption("ALL", "Усі"))
+            add(StatusOption("Published", "Опубліковані"))
+            if (accessProfile.canManageAnyEvent) {
+                add(StatusOption("Draft", "Чернетки"))
+            }
+            add(StatusOption("Finished", "Завершені"))
         }
-    }
-
-    LaunchedEffect(searchQuery, selectedStatus) {
-        isLoading = true
-        errorMessage = null
-        getEventsPage(
-            page = 1,
-            pageSize = 50,
-            search = searchQuery,
-            status = selectedStatus.takeUnless { it == "Всі" }
-        ).onSuccess { page ->
-            searchResults = page.items
-        }.onFailure { errorMessage = it }
-        isLoading = false
     }
 
     Column(
@@ -78,14 +79,14 @@ fun SearchScreen(
         Spacer(modifier = Modifier.height(16.dp))
 
         OutlinedTextField(
-            value = searchQuery,
-            onValueChange = { searchQuery = it },
+            value = state.query,
+            onValueChange = viewModel::onQueryChange,
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text("Пошук подій за назвою чи містом...") },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             trailingIcon = {
-                if (searchQuery.isNotEmpty()) {
-                    IconButton(onClick = { searchQuery = "" }) {
+                if (state.query.isNotEmpty()) {
+                    IconButton(onClick = { viewModel.onQueryChange("") }) {
                         Icon(Icons.Default.Clear, contentDescription = "Очистити")
                     }
                 }
@@ -94,19 +95,31 @@ fun SearchScreen(
             singleLine = true
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(statusFilters) { status ->
+            items(statusFilters, key = { it.apiValue }) { status ->
                 FilterChip(
-                    selected = selectedStatus == status,
-                    onClick = { selectedStatus = status },
-                    label = { Text(status) }
+                    selected = state.selectedStatus == status.apiValue,
+                    onClick = { viewModel.onStatusChange(status.apiValue) },
+                    label = { Text(status.label) }
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        if (state.categories.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(6.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(state.categories, key = { it.id }) { category ->
+                    AssistChip(
+                        onClick = { onCategoryClick(category.id, category.name) },
+                        label = { Text(category.name) }
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -114,22 +127,33 @@ fun SearchScreen(
         ) {
             item {
                 Text(
-                    text = "Знайдено подій: ${searchResults.size}",
+                    text = "Знайдено подій: ${state.results.size}",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 
-            if (isLoading) {
-                item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
-            } else if (errorMessage != null) {
-                item { Text(errorMessage.orEmpty(), color = MaterialTheme.colorScheme.error) }
-            } else if (searchResults.isEmpty()) {
+            if (state.isLoading) {
+                item {
+                    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
+            } else if (state.error != null) {
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(state.error.orEmpty(), color = MaterialTheme.colorScheme.error)
+                        OutlinedButton(onClick = viewModel::retry) {
+                            Text("Повторити пошук")
+                        }
+                    }
+                }
+            } else if (state.results.isEmpty()) {
                 item { Text("Подій не знайдено.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
 
-            items(searchResults, key = { it.id }) { event ->
-                val isSaved = event.id in savedEventIds
+            items(state.results, key = { it.id }) { event ->
+                val isSaved = event.id in state.savedEventIds
                 val location = listOfNotNull(event.venue?.name, event.venue?.city).joinToString(", ")
                 Card(
                     modifier = Modifier
@@ -150,11 +174,7 @@ fun SearchScreen(
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.weight(1f)
                             )
-                            IconButton(
-                                onClick = {
-                                    coroutineScope.launch { toggleSavedTicket(event) }
-                                }
-                            ) {
+                            IconButton(onClick = { viewModel.toggleSaved(event) }) {
                                 Icon(
                                     imageVector = if (isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
                                     contentDescription = if (isSaved) "Видалити збережений квиток" else "Зберегти квиток",
@@ -166,21 +186,27 @@ fun SearchScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Event, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(event.startsAt, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                formatIsoDateTime(event.startsAt),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                         Spacer(modifier = Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(location.ifBlank { "Місце уточнюється" }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(
+                                location.ifBlank { "Місце уточнюється" },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
             }
 
-            item {
-                Spacer(modifier = Modifier.height(16.dp))
-            }
+            item { Spacer(modifier = Modifier.height(16.dp)) }
         }
     }
 }

@@ -11,7 +11,10 @@ import ua.education.eventplatform.data.catalog.service.KtorEventCatalogService
 import ua.education.eventplatform.domain.repository.EventCatalogRepository
 import ua.education.eventplatform.domain.usecase.catalog.GetCategoriesUseCase
 import ua.education.eventplatform.domain.usecase.catalog.GetEventsPageUseCase
+import ua.education.eventplatform.presentation.screen.catalog.CreateEditEventViewModel
+import ua.education.eventplatform.presentation.screen.catalog.EventDetailsViewModel
 import ua.education.eventplatform.presentation.screen.main.HomeViewModel
+import ua.education.eventplatform.presentation.screen.main.SearchViewModel
 
 val catalogModule = module {
     singleOf(::KtorEventCatalogService) bind EventCatalogService::class
@@ -21,4 +24,7 @@ val catalogModule = module {
     factoryOf(::GetCategoriesUseCase)
 
     viewModelOf(::HomeViewModel)
+    viewModelOf(::SearchViewModel)
+    viewModelOf(::EventDetailsViewModel)
+    viewModelOf(::CreateEditEventViewModel)
 }

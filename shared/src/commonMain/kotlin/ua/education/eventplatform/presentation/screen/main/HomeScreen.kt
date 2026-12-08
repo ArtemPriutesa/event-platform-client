@@ -88,14 +88,6 @@ import ua.education.eventplatform.domain.model.EventVenue
 import ua.education.eventplatform.domain.model.UserAccessProfile
 import ua.education.eventplatform.presentation.theme.AppTheme
 
-data class HomeEventCard(
-    val id: Long,
-    val title: String,
-    val category: String,
-    val date: String,
-    val location: String,
-    val price: String
-)
 
 @Composable
 fun HomeScreen(
@@ -113,6 +105,7 @@ fun HomeScreen(
         events = events,
         canCreateEvent = accessProfile.canCreateEvent,
         onSelectCategory = viewModel::selectCategory,
+        onOpenCategoryEvents = onCategoryClick,
         onSelectEvent = viewModel::selectEvent,
         onToggleSaveEvent = viewModel::toggleSaveTicket,
         onRefreshAll = {
@@ -131,6 +124,7 @@ fun HomeScreenContent(
     events: LazyPagingItems<CatalogEvent>,
     canCreateEvent: Boolean = false,
     onSelectCategory: (Long?) -> Unit,
+    onOpenCategoryEvents: (Long, String) -> Unit = { _, _ -> },
     onSelectEvent: (CatalogEvent?) -> Unit,
     onToggleSaveEvent: (CatalogEvent) -> Unit,
     onRefreshAll: () -> Unit,
@@ -185,6 +179,7 @@ fun HomeScreenContent(
                         }
                     },
                     onToggleSave = { selectedEvent?.let(onToggleSaveEvent) },
+                    onCategoryClick = onOpenCategoryEvents,
                     onOpenFullDetails = onOpenFullEventDetails
                 )
             }
@@ -545,6 +540,7 @@ private fun EventDetailPane(
     showBackButton: Boolean,
     onBackClick: () -> Unit,
     onToggleSave: () -> Unit,
+    onCategoryClick: (Long, String) -> Unit,
     onOpenFullDetails: (Long) -> Unit
 ) {
     if (event == null) {
@@ -630,7 +626,7 @@ private fun EventDetailPane(
                 ) {
                     if (event.categoryName.isNotBlank()) {
                         AssistChip(
-                            onClick = {},
+                            onClick = { onCategoryClick(event.categoryId, event.categoryName) },
                             label = { Text(event.categoryName) },
                             colors = AssistChipDefaults.assistChipColors(
                                 containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
@@ -789,7 +785,7 @@ private fun PagingErrorCard(
                 textAlign = TextAlign.Center
             )
             Button(onClick = onRetry) {
-                Text("Retry")
+                Text("Спробувати ще раз")
             }
         }
     }

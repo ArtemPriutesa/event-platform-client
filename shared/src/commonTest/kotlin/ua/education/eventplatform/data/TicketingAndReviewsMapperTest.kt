@@ -7,6 +7,7 @@ import ua.education.eventplatform.data.ticketing.model.PagedResultDto
 import ua.education.eventplatform.data.ticketing.model.ReservationDetailsResponseDto
 import ua.education.eventplatform.data.ticketing.model.ReservationItemResponseDto
 import ua.education.eventplatform.data.ticketing.model.ReservationResponseDto
+import ua.education.eventplatform.data.ticketing.model.ReservationSummaryDto
 import ua.education.eventplatform.data.ticketing.model.TicketResponseDto
 import ua.education.eventplatform.data.ticketing.model.TicketTypeResponseDto
 import ua.education.eventplatform.data.ticketing.toDomain
@@ -18,6 +19,7 @@ import ua.education.eventplatform.presentation.utils.localizedTicketStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class TicketingAndReviewsMapperTest {
@@ -130,5 +132,62 @@ class TicketingAndReviewsMapperTest {
         assertEquals("Опубліковано", localizedEventStatus("Published"))
         assertEquals("Очікує підтвердження", localizedReservationStatus("Held"))
         assertEquals("Використаний", localizedTicketStatus("Used"))
+    }
+
+    @Test
+    fun reservationSummaryDtoMapsAllFields() {
+        val dto = ReservationSummaryDto(
+            id = 99L,
+            publicId = "99999999-9999-9999-9999-999999999999",
+            userPublicId = "22222222-2222-2222-2222-222222222222",
+            status = "Held",
+            expiresAt = "2026-12-25T15:00:00Z"
+        )
+
+        val domain = dto.toDomain()
+
+        assertEquals(99L, domain.id)
+        assertEquals("99999999-9999-9999-9999-999999999999", domain.publicId)
+        assertEquals("22222222-2222-2222-2222-222222222222", domain.userPublicId)
+        assertEquals("Held", domain.status)
+        assertEquals("2026-12-25T15:00:00Z", domain.expiresAt)
+    }
+
+    @Test
+    fun reservationDtoWithoutDetailsOrItemsProducesZeroTotalsAndNullContact() {
+        val dto = ReservationResponseDto(
+            id = 100L,
+            publicId = "10101010-1010-1010-1010-101010101010",
+            userPublicId = "22222222-2222-2222-2222-222222222222",
+            status = "Cancelled",
+            expiresAt = "2026-12-20T12:00:00Z",
+            details = null,
+            items = emptyList()
+        )
+
+        val domain = dto.toDomain()
+
+        assertNull(domain.contact)
+        assertEquals("2026-12-20T12:00:00Z", domain.expiresAt)
+        assertEquals(0.0, domain.totalAmount)
+        assertEquals(0, domain.totalTicketsCount)
+        assertTrue(domain.items.isEmpty())
+    }
+
+    @Test
+    fun reviewCommentDtoMapsOptionalAvatarUrl() {
+        val dto = ReviewCommentResponseDto(
+            author = "Модератор",
+            avatarUrl = null,
+            text = "Дякуємо за відгук!",
+            createdAt = "2026-12-08T10:30:00Z"
+        )
+
+        val domain = dto.toDomain()
+
+        assertEquals("Модератор", domain.author)
+        assertNull(domain.avatarUrl)
+        assertEquals("Дякуємо за відгук!", domain.text)
+        assertEquals("2026-12-08T10:30:00Z", domain.createdAt)
     }
 }

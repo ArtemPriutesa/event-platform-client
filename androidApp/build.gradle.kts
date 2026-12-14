@@ -22,7 +22,11 @@ dependencies {
 
 android {
     namespace = "ua.education.eventplatform"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.android.compileSdk.get().toInt()) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "ua.education.eventplatform"

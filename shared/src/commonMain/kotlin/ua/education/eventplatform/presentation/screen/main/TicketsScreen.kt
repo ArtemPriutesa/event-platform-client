@@ -1,11 +1,14 @@
 package ua.education.eventplatform.presentation.screen.main
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,32 +16,31 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.QrCode
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.SuggestionChip
-import androidx.compose.material3.Tab
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -49,18 +51,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.koin.compose.viewmodel.koinViewModel
 import ua.education.eventplatform.domain.model.ReservationSummary
 import ua.education.eventplatform.domain.model.SavedTicket
 import ua.education.eventplatform.domain.model.UserAccessProfile
+import ua.education.eventplatform.presentation.components.NocturneCircleIconButton
+import ua.education.eventplatform.presentation.components.NocturneStatusPill
+import ua.education.eventplatform.presentation.components.NocturneSurfaceCard
+import ua.education.eventplatform.presentation.components.NocturneTagChip
+import ua.education.eventplatform.presentation.components.categoryAccentColor
+import ua.education.eventplatform.presentation.components.reservationStatusLabel
+import ua.education.eventplatform.presentation.components.reservationStatusTone
+import ua.education.eventplatform.presentation.components.ticketStatusLabel
+import ua.education.eventplatform.presentation.components.ticketStatusTone
+import ua.education.eventplatform.presentation.theme.NocturneTheme
 import ua.education.eventplatform.presentation.utils.formatIsoDateTime
-import ua.education.eventplatform.presentation.utils.localizedReservationStatus
-import ua.education.eventplatform.presentation.utils.localizedTicketStatus
+import ua.education.eventplatform.presentation.utils.rememberAppWindowSizeInfo
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TicketsScreen(
     accessProfile: UserAccessProfile,
@@ -73,194 +84,275 @@ fun TicketsScreen(
     val savedTickets by viewModel.savedTickets.collectAsState()
     val remoteState by viewModel.remoteState.collectAsState()
     var selectedTab by remember(initialTab) { mutableStateOf(initialTab.coerceIn(0, 1)) }
+    val windowInfo = rememberAppWindowSizeInfo()
+    val isExpanded = windowInfo.isExpanded
+    val scheme = MaterialTheme.colorScheme
+    val columns = if (isExpanded || windowInfo.isMedium) 2 else 1
 
     val totalTicketsCount = remoteState.issuedTickets.size + savedTickets.size
-    val tabTitles = listOf(
-        "Квитки ($totalTicketsCount)",
-        if (accessProfile.canViewAllOrders) {
-            "Усі замовлення (${remoteState.reservations.size})"
-        } else {
-            "Замовлення (${remoteState.reservations.size})"
-        }
-    )
+    val ticketsTabTitle = if (isExpanded) "Мої квитки ($totalTicketsCount)" else "Квитки ($totalTicketsCount)"
+    val ordersTabTitle = if (accessProfile.canViewAllOrders) {
+        "Усі замовлення (${remoteState.reservations.size})"
+    } else {
+        "Замовлення (${remoteState.reservations.size})"
+    }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        Column(
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(scheme.background)
+            .statusBarsPadding(),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(columns),
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp)
+                .widthIn(max = 1152.dp),
+            contentPadding = PaddingValues(
+                horizontal = if (isExpanded) 32.dp else 16.dp,
+                vertical = if (isExpanded) 32.dp else 20.dp
+            ),
+            horizontalArrangement = Arrangement.spacedBy(if (isExpanded) 24.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(if (isExpanded) 20.dp else 16.dp)
         ) {
-            Spacer(modifier = Modifier.height(16.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Квитки та замовлення",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Випущені електронні квитки та локальні збереження",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(
-                        onClick = viewModel::refreshRemote,
-                        enabled = !remoteState.isLoading
+            // Header
+            item(key = "header", span = { GridItemSpan(maxLineSpan) }) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = if (isExpanded) Alignment.Top else Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "Оновити"
+                        Text(
+                            text = if (isExpanded) "Квитки та замовлення" else "Мої квитки",
+                            style = if (isExpanded) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.displayMedium,
+                            color = scheme.onSurface
+                        )
+                        Text(
+                            text = if (isExpanded) {
+                                "Активні перепустки з QR-кодами та історія ваших покупок"
+                            } else {
+                                "Перепустки та замовлення"
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = scheme.onSurfaceVariant
                         )
                     }
-                    if (accessProfile.canScanTickets) {
-                        IconButton(onClick = onScanClick) {
-                            Icon(
-                                imageVector = Icons.Default.QrCodeScanner,
-                                contentDescription = "Сканер квитків",
-                                tint = MaterialTheme.colorScheme.primary
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        NocturneCircleIconButton(
+                            icon = Icons.Default.Refresh,
+                            contentDescription = "Оновити",
+                            onClick = viewModel::refreshRemote,
+                            enabled = !remoteState.isLoading
+                        )
+                        if (accessProfile.canScanTickets) {
+                            if (isExpanded) {
+                                OutlinedButton(
+                                    onClick = onScanClick,
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.dp, scheme.outlineVariant),
+                                    colors = ButtonDefaults.outlinedButtonColors(
+                                        containerColor = scheme.surfaceContainerHigh,
+                                        contentColor = scheme.onSurface
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                                    modifier = Modifier.height(40.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.QrCodeScanner,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = "Сканер квитків",
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                }
+                            } else {
+                                NocturneCircleIconButton(
+                                    icon = Icons.Default.QrCodeScanner,
+                                    contentDescription = "Сканер квитків",
+                                    onClick = onScanClick
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Pill Tab Switcher (Desktop inline pills + divider; Mobile segmented pill bar)
+            item(key = "tabs", span = { GridItemSpan(maxLineSpan) }) {
+                if (isExpanded) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            NocturneTabPill(
+                                text = ticketsTabTitle,
+                                selected = selectedTab == 0,
+                                onClick = { selectedTab = 0 }
+                            )
+                            NocturneTabPill(
+                                text = ordersTabTitle,
+                                selected = selectedTab == 1,
+                                onClick = { selectedTab = 1 }
+                            )
+                        }
+                        HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+                    }
+                } else {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = CircleShape,
+                        color = scheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, scheme.outlineVariant)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            NocturneTabPill(
+                                text = ticketsTabTitle,
+                                selected = selectedTab == 0,
+                                onClick = { selectedTab = 0 },
+                                modifier = Modifier.weight(1f)
+                            )
+                            NocturneTabPill(
+                                text = ordersTabTitle,
+                                selected = selectedTab == 1,
+                                onClick = { selectedTab = 1 },
+                                modifier = Modifier.weight(1f)
                             )
                         }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            PrimaryTabRow(selectedTabIndex = selectedTab) {
-                tabTitles.forEachIndexed { index, title ->
-                    Tab(
-                        selected = selectedTab == index,
-                        onClick = { selectedTab = index },
-                        text = { Text(title, fontWeight = FontWeight.SemiBold) }
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
+            // Error Banner
             remoteState.error?.let { err ->
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
-                ) {
-                    Text(
-                        text = err,
-                        color = MaterialTheme.colorScheme.onErrorContainer,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(12.dp)
-                    )
+                item(key = "error_banner", span = { GridItemSpan(maxLineSpan) }) {
+                    NocturneSurfaceCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        containerColor = scheme.errorContainer
+                    ) {
+                        Text(
+                            text = err,
+                            color = scheme.onErrorContainer,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(14.dp)
+                        )
+                    }
                 }
             }
 
             if (selectedTab == 0) {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (remoteState.isLoading && remoteState.issuedTickets.isEmpty() && savedTickets.isEmpty()) {
-                        item {
-                            Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator()
-                            }
+                if (remoteState.isLoading && remoteState.issuedTickets.isEmpty() && savedTickets.isEmpty()) {
+                    item(key = "loading_tickets", span = { GridItemSpan(maxLineSpan) }) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 36.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator()
                         }
                     }
+                }
 
-                    if (remoteState.issuedTickets.isNotEmpty()) {
-                        item(key = "header_issued") {
-                            Text(
-                                text = "Підтверджені квитки (${remoteState.issuedTickets.size})",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        items(
-                            items = remoteState.issuedTickets,
-                            key = { "issued_${it.ticketPublicId}" }
-                        ) { issued ->
-                            IssuedTicketCard(
-                                ticket = issued,
-                                onOpenTicket = { onTicketClick(issued.ticketPublicId, issued.eventTitle) },
-                                onOpenOrder = { onOrderClick(issued.reservationId) }
-                            )
-                        }
+                if (remoteState.issuedTickets.isNotEmpty()) {
+                    item(key = "header_issued", span = { GridItemSpan(maxLineSpan) }) {
+                        Text(
+                            text = "Підтверджені квитки (${remoteState.issuedTickets.size})",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = scheme.primary
+                        )
                     }
-
-                    if (savedTickets.isNotEmpty()) {
-                        item(key = "header_saved") {
-                            Text(
-                                text = "Збережені офлайн (${savedTickets.size})",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        items(
-                            items = savedTickets,
-                            key = { "saved_${it.eventId}" }
-                        ) { ticket ->
-                            SavedTicketCard(
-                                ticket = ticket,
-                                onOpenTicket = { onTicketClick(ticket.ticketCode, ticket.title) },
-                                onDeleteTicket = { viewModel.deleteTicket(ticket.eventId) }
-                            )
-                        }
+                    items(
+                        items = remoteState.issuedTickets,
+                        key = { "issued_${it.ticketPublicId}" }
+                    ) { issued ->
+                        IssuedTicketPassCard(
+                            ticket = issued,
+                            isExpanded = isExpanded,
+                            onOpenTicket = { onTicketClick(issued.ticketPublicId, issued.eventTitle) },
+                            onOpenOrder = { onOrderClick(issued.reservationId) }
+                        )
                     }
+                }
 
-                    if (!remoteState.isLoading && remoteState.issuedTickets.isEmpty() && savedTickets.isEmpty()) {
-                        item(key = "empty_tickets") {
-                            EmptyStateCard(
-                                title = "Поки що немає квитків",
-                                subtitle = "Забронюйте квитки на сторінці події або збережіть подію офлайн за допомогою іконки закладки."
-                            )
-                        }
+                if (savedTickets.isNotEmpty()) {
+                    item(key = "header_saved", span = { GridItemSpan(maxLineSpan) }) {
+                        Text(
+                            text = "Збережені офлайн (${savedTickets.size})",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = scheme.onSurfaceVariant
+                        )
                     }
+                    items(
+                        items = savedTickets,
+                        key = { "saved_${it.eventId}" }
+                    ) { ticket ->
+                        SavedTicketPassCard(
+                            ticket = ticket,
+                            isExpanded = isExpanded,
+                            onOpenTicket = { onTicketClick(ticket.ticketCode, ticket.title) },
+                            onDeleteTicket = { viewModel.deleteTicket(ticket.eventId) }
+                        )
+                    }
+                }
 
-                    item { Spacer(modifier = Modifier.height(20.dp)) }
+                if (!remoteState.isLoading && remoteState.issuedTickets.isEmpty() && savedTickets.isEmpty()) {
+                    item(key = "empty_tickets", span = { GridItemSpan(maxLineSpan) }) {
+                        EmptyStateCard(
+                            title = "Поки що немає квитків",
+                            subtitle = "Забронюйте квитки на сторінці події або збережіть подію офлайн за допомогою іконки закладки."
+                        )
+                    }
                 }
             } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (remoteState.isLoading && remoteState.reservations.isEmpty()) {
-                        item {
-                            Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator()
-                            }
-                        }
-                    } else if (remoteState.reservations.isEmpty()) {
-                        item(key = "empty_orders") {
-                            EmptyStateCard(
-                                title = "Замовлень ще немає",
-                                subtitle = "Після бронювання квитків на подію ваше замовлення з'явиться тут для підтвердження та перегляду квитків."
-                            )
-                        }
-                    } else {
-                        items(
-                            items = remoteState.reservations,
-                            key = { "res_${it.id}" }
-                        ) { reservation ->
-                            ReservationCard(
-                                reservation = reservation,
-                                isBusy = remoteState.busyReservationId == reservation.id,
-                                canDelete = accessProfile.canBookTickets &&
-                                    !reservation.status.equals("Confirmed", ignoreCase = true),
-                                onClick = { onOrderClick(reservation.id) },
-                                onDelete = { viewModel.cancelOrDeleteReservation(reservation.id) }
-                            )
+                if (remoteState.isLoading && remoteState.reservations.isEmpty()) {
+                    item(key = "loading_orders", span = { GridItemSpan(maxLineSpan) }) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 36.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator()
                         }
                     }
-
-                    item { Spacer(modifier = Modifier.height(20.dp)) }
+                } else if (remoteState.reservations.isEmpty()) {
+                    item(key = "empty_orders", span = { GridItemSpan(maxLineSpan) }) {
+                        EmptyStateCard(
+                            title = "Замовлень ще немає",
+                            subtitle = "Після бронювання квитків на подію ваше замовлення з'явиться тут для підтвердження та перегляду квитків."
+                        )
+                    }
+                } else {
+                    items(
+                        items = remoteState.reservations,
+                        key = { "res_${it.id}" }
+                    ) { reservation ->
+                        ReservationPassCard(
+                            reservation = reservation,
+                            isBusy = remoteState.busyReservationId == reservation.id,
+                            canDelete = accessProfile.canBookTickets &&
+                                !reservation.status.equals("Confirmed", ignoreCase = true),
+                            onClick = { onOrderClick(reservation.id) },
+                            onDelete = { viewModel.cancelOrDeleteReservation(reservation.id) }
+                        )
+                    }
                 }
             }
         }
@@ -268,68 +360,403 @@ fun TicketsScreen(
 }
 
 @Composable
-private fun IssuedTicketCard(
+private fun NocturneTabPill(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+        shape = CircleShape,
+        color = if (selected) scheme.primary else Color.Transparent
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) scheme.onPrimary else scheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)
+        )
+    }
+}
+
+@Composable
+private fun IssuedTicketPassCard(
     ticket: IssuedTicketOverview,
+    isExpanded: Boolean,
     onOpenTicket: () -> Unit,
     onOpenOrder: () -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onOpenTicket),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    val scheme = MaterialTheme.colorScheme
+    val accent = categoryAccentColor(ticket.ticketTypeName, ticket.reservationId)
+    val shortCode = ticket.ticketPublicId.take(12).uppercase()
+
+    NocturneSurfaceCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onOpenTicket
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(
+            modifier = Modifier.padding(if (isExpanded) 24.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Card Header
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "${ticket.ticketTypeName} · 1 квиток",
+                        style = if (isExpanded) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelSmall,
+                        color = accent,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = ticket.eventTitle,
+                        style = if (isExpanded) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                        color = scheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                NocturneStatusPill(
+                    text = ticketStatusLabel(ticket.status),
+                    tone = ticketStatusTone(ticket.status)
+                )
+            }
+
+            // Nested Pass Details Box
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                color = scheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, scheme.outlineVariant)
+            ) {
+                if (isExpanded) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Дата випуску",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = scheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = formatIsoDateTime(ticket.issuedAt),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = scheme.onSurface
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Код перепустки",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = scheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = shortCode,
+                                style = NocturneTheme.monoStyle,
+                                color = scheme.secondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = formatIsoDateTime(ticket.issuedAt),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = shortCode,
+                            style = NocturneTheme.monoStyle,
+                            color = scheme.secondary
+                        )
+                    }
+                }
+            }
+
+            if (isExpanded) {
+                HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+            }
+
+            // Footer
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = ticket.eventTitle,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f)
-                )
-                Spacer(Modifier.width(8.dp))
-                AssistChip(
-                    onClick = onOpenTicket,
-                    label = { Text(localizedTicketStatus(ticket.status)) },
-                    colors = AssistChipDefaults.assistChipColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = onOpenOrder)
+                        .padding(vertical = 4.dp, horizontal = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ReceiptLong,
+                        contentDescription = null,
+                        tint = scheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
                     )
+                    Text(
+                        text = "Замовлення #${ticket.reservationId}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant
+                    )
+                }
+
+                Button(
+                    onClick = onOpenTicket,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = scheme.primary,
+                        contentColor = scheme.onPrimary
+                    ),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.height(40.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.QrCode2,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = if (isExpanded) "Відкрити QR" else "QR-код",
+                        style = MaterialTheme.typography.labelMedium
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SavedTicketPassCard(
+    ticket: SavedTicket,
+    isExpanded: Boolean,
+    onOpenTicket: () -> Unit,
+    onDeleteTicket: () -> Unit
+) {
+    val scheme = MaterialTheme.colorScheme
+    val accent = categoryAccentColor(ticket.categoryName, ticket.eventId)
+    val venueLine = ticket.venue?.let { v ->
+        listOf(v.name, v.city).filter { it.isNotBlank() }.joinToString(", ")
+    }?.ifBlank { null } ?: ticket.organizerName.ifBlank { "Збережено офлайн" }
+
+    NocturneSurfaceCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onOpenTicket
+    ) {
+        Column(
+            modifier = Modifier.padding(if (isExpanded) 24.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    val subtitleLabel = listOf(ticket.ticketTypeName, ticket.seatSection)
+                        .filter { it.isNotBlank() }
+                        .joinToString(" · ")
+                        .ifBlank { ticket.categoryName }
+                    if (subtitleLabel.isNotBlank()) {
+                        Text(
+                            text = subtitleLabel,
+                            style = if (isExpanded) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelSmall,
+                            color = accent,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Text(
+                        text = ticket.title,
+                        style = if (isExpanded) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                        color = scheme.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                NocturneStatusPill(
+                    text = ticketStatusLabel(ticket.status),
+                    tone = ticketStatusTone(ticket.status)
                 )
             }
-            Text(
-                text = ticket.ticketTypeName,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.SemiBold,
-                style = MaterialTheme.typography.bodyMedium
-            )
-            Text(
-                text = "UUID: ${ticket.ticketPublicId}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = "Випущено: ${formatIsoDateTime(ticket.issuedAt)} • Замовлення #${ticket.reservationId}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
+
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                color = scheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, scheme.outlineVariant)
             ) {
-                OutlinedButton(onClick = onOpenOrder, shape = RoundedCornerShape(10.dp)) {
-                    Icon(Icons.AutoMirrored.Filled.ReceiptLong, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Замовлення")
+                if (isExpanded) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Дата",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = scheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = formatIsoDateTime(ticket.startsAt),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = scheme.onSurface
+                            )
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = "Код перепустки",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = scheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = ticket.ticketCode,
+                                style = NocturneTheme.monoStyle,
+                                color = scheme.secondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = formatIsoDateTime(ticket.startsAt),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = ticket.ticketCode,
+                            style = NocturneTheme.monoStyle,
+                            color = scheme.secondary
+                        )
+                    }
                 }
-                OutlinedButton(onClick = onOpenTicket, shape = RoundedCornerShape(10.dp)) {
-                    Icon(Icons.Default.QrCode, contentDescription = null, modifier = Modifier.size(16.dp))
+            }
+
+            if (ticket.tags.isNotEmpty()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    ticket.tags.forEach { tag ->
+                        NocturneTagChip(label = "#$tag")
+                    }
+                }
+            }
+
+            if (isExpanded) {
+                HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    IconButton(
+                        onClick = onDeleteTicket,
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DeleteOutline,
+                            contentDescription = "Видалити",
+                            tint = scheme.error,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Text(
+                        text = venueLine,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(Modifier.width(8.dp))
+
+                Button(
+                    onClick = onOpenTicket,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = scheme.primary,
+                        contentColor = scheme.onPrimary
+                    ),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.height(40.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.QrCode2,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
                     Spacer(Modifier.width(6.dp))
-                    Text("QR-квиток")
+                    Text(
+                        text = if (isExpanded) "Відкрити QR" else "QR-код",
+                        style = MaterialTheme.typography.labelMedium
+                    )
                 }
             }
         }
@@ -337,21 +764,22 @@ private fun IssuedTicketCard(
 }
 
 @Composable
-private fun ReservationCard(
+private fun ReservationPassCard(
     reservation: ReservationSummary,
     isBusy: Boolean,
     canDelete: Boolean,
     onClick: () -> Unit,
     onDelete: () -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    val scheme = MaterialTheme.colorScheme
+    NocturneSurfaceCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick
     ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -359,152 +787,60 @@ private fun ReservationCard(
             ) {
                 Text(
                     text = "Замовлення #${reservation.id}",
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleMedium,
+                    color = scheme.onSurface
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    AssistChip(
-                        onClick = onClick,
-                        label = { Text(localizedReservationStatus(reservation.status)) }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    NocturneStatusPill(
+                        text = reservationStatusLabel(reservation.status),
+                        tone = reservationStatusTone(reservation.status)
                     )
                     if (canDelete) {
-                        IconButton(onClick = onDelete, enabled = !isBusy) {
+                        IconButton(
+                            onClick = onDelete,
+                            enabled = !isBusy,
+                            modifier = Modifier.size(32.dp)
+                        ) {
                             if (isBusy) {
-                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                             } else {
                                 Icon(
                                     imageVector = Icons.Default.DeleteOutline,
                                     contentDescription = "Скасувати/видалити",
-                                    tint = MaterialTheme.colorScheme.error
+                                    tint = scheme.error,
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
                         }
                     }
                 }
             }
-            Text(
-                text = "ID: ${reservation.publicId}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Text(
-                text = "Дійсне до: ${formatIsoDateTime(reservation.expiresAt)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun SavedTicketCard(
-    ticket: SavedTicket,
-    onOpenTicket: () -> Unit,
-    onDeleteTicket: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onOpenTicket),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                shape = RoundedCornerShape(12.dp),
+                color = scheme.surfaceContainerLow,
+                border = BorderStroke(1.dp, scheme.outlineVariant)
             ) {
-                Text(
-                    text = ticket.title,
-                    fontWeight = FontWeight.Bold,
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                AssistChip(
-                    onClick = onOpenTicket,
-                    label = { Text(ticket.status) },
-                    colors = AssistChipDefaults.assistChipColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                    )
-                )
-            }
-
-            if (ticket.categoryName.isNotBlank()) {
-                Text(
-                    text = "${ticket.categoryName} • ${ticket.ticketTypeName} • ${ticket.seatSection}",
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.ConfirmationNumber, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(ticket.ticketCode, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Event, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(formatIsoDateTime(ticket.startsAt), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-
-            ticket.venue?.let { venue ->
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    val venueLocation = listOf(venue.name, venue.city, venue.country)
-                        .filter { it.isNotBlank() }
-                        .joinToString(", ")
-                    Text(
-                        text = "$venueLocation (${venue.capacity} місць${venue.capacityTier.takeIf { it.isNotBlank() }?.let { ", $it" } ?: ""})",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            if (ticket.organizerName.isNotBlank()) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(ticket.organizerName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-
-            if (ticket.tags.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                Column(
+                    modifier = Modifier.padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    ticket.tags.forEach { tag ->
-                        SuggestionChip(onClick = {}, label = { Text("#$tag") })
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconButton(onClick = onDeleteTicket) {
-                    Icon(Icons.Default.DeleteOutline, contentDescription = "Видалити", tint = MaterialTheme.colorScheme.error)
-                }
-                OutlinedButton(onClick = onOpenTicket, shape = RoundedCornerShape(10.dp)) {
-                    Icon(Icons.Default.QrCode, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Відкрити пропуск")
+                    Text(
+                        text = reservation.publicId.take(18).uppercase(),
+                        style = NocturneTheme.monoStyle,
+                        color = scheme.secondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "Дійсне до: ${formatIsoDateTime(reservation.expiresAt)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = scheme.onSurfaceVariant
+                    )
                 }
             }
         }
@@ -516,13 +852,12 @@ private fun EmptyStateCard(
     title: String,
     subtitle: String
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-    ) {
+    val scheme = MaterialTheme.colorScheme
+    NocturneSurfaceCard(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(24.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -530,18 +865,18 @@ private fun EmptyStateCard(
                 imageVector = Icons.Default.ConfirmationNumber,
                 contentDescription = null,
                 modifier = Modifier.size(36.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = scheme.onSurfaceVariant
             )
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
+                color = scheme.onSurface,
                 textAlign = TextAlign.Center
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = scheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
         }

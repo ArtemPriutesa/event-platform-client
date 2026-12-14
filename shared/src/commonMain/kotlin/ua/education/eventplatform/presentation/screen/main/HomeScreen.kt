@@ -11,46 +11,44 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.LocationOn
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.outlined.BookmarkBorder
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.AnimatedPane
@@ -58,6 +56,7 @@ import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -65,9 +64,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -78,7 +74,6 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import androidx.window.core.layout.WindowSizeClass
-import ua.education.eventplatform.presentation.utils.rememberAppWindowSizeInfo
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
@@ -86,8 +81,20 @@ import ua.education.eventplatform.domain.model.CatalogCategory
 import ua.education.eventplatform.domain.model.CatalogEvent
 import ua.education.eventplatform.domain.model.EventVenue
 import ua.education.eventplatform.domain.model.UserAccessProfile
+import ua.education.eventplatform.presentation.components.NocturneAttributeCard
+import ua.education.eventplatform.presentation.components.NocturneCircleIconButton
+import ua.education.eventplatform.presentation.components.NocturneFilterChip
+import ua.education.eventplatform.presentation.components.NocturneHeroBackdrop
+import ua.education.eventplatform.presentation.components.NocturneMonoPricePill
+import ua.education.eventplatform.presentation.components.NocturneStatusPill
+import ua.education.eventplatform.presentation.components.NocturneSurfaceCard
+import ua.education.eventplatform.presentation.components.NocturneTagChip
+import ua.education.eventplatform.presentation.components.categoryAccentColor
+import ua.education.eventplatform.presentation.components.eventStatusLabel
+import ua.education.eventplatform.presentation.components.eventStatusTone
 import ua.education.eventplatform.presentation.theme.AppTheme
-
+import ua.education.eventplatform.presentation.theme.NocturneTheme
+import ua.education.eventplatform.presentation.utils.rememberAppWindowSizeInfo
 
 @Composable
 fun HomeScreen(
@@ -134,7 +141,15 @@ fun HomeScreenContent(
 ) {
     val navigator = rememberListDetailPaneScaffoldNavigator<Long>()
     val coroutineScope = rememberCoroutineScope()
-    val isExpanded = rememberAppWindowSizeInfo(windowSizeClass).isExpanded
+    val windowInfo = rememberAppWindowSizeInfo(windowSizeClass)
+    val isExpanded = windowInfo.isExpanded
+
+    // Auto-select the first loaded event on expanded/desktop screens so the right pane is immediately rich
+    LaunchedEffect(isExpanded, events.itemCount, uiState.selectedEvent) {
+        if (isExpanded && uiState.selectedEvent == null && events.itemCount > 0) {
+            events.peek(0)?.let(onSelectEvent)
+        }
+    }
 
     val selectedEvent = uiState.selectedEvent
         ?: navigator.currentDestination?.contentKey?.let { keyId ->
@@ -148,23 +163,36 @@ fun HomeScreenContent(
         value = navigator.scaffoldValue,
         listPane = {
             AnimatedPane {
-                EventsListPane(
-                    uiState = uiState,
-                    events = events,
-                    selectedEventId = selectedEvent?.id,
-                    horizontalPadding = if (isExpanded) 20.dp else 16.dp,
-                    canCreateEvent = canCreateEvent,
-                    onSelectCategory = onSelectCategory,
-                    onEventSelected = { event ->
-                        onSelectEvent(event)
-                        coroutineScope.launch {
-                            navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, event.id)
-                        }
-                    },
-                    onToggleSaveEvent = onToggleSaveEvent,
-                    onRefreshAll = onRefreshAll,
-                    onCreateEventClick = onCreateEventClick
-                )
+                Row(modifier = Modifier.fillMaxSize()) {
+                    EventsListPane(
+                        uiState = uiState,
+                        events = events,
+                        selectedEventId = selectedEvent?.id,
+                        isExpanded = isExpanded,
+                        canCreateEvent = canCreateEvent,
+                        onSelectCategory = onSelectCategory,
+                        onEventSelected = { event ->
+                            onSelectEvent(event)
+                            if (isExpanded) {
+                                coroutineScope.launch {
+                                    navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, event.id)
+                                }
+                            } else {
+                                onOpenFullEventDetails(event.id)
+                            }
+                        },
+                        onToggleSaveEvent = onToggleSaveEvent,
+                        onRefreshAll = onRefreshAll,
+                        onCreateEventClick = onCreateEventClick,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (isExpanded) {
+                        VerticalDivider(
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.outlineVariant
+                        )
+                    }
+                }
             }
         },
         detailPane = {
@@ -173,6 +201,7 @@ fun HomeScreenContent(
                     event = selectedEvent,
                     isSaved = selectedEvent != null && selectedEvent.id in uiState.savedEventIds,
                     showBackButton = navigator.canNavigateBack(),
+                    isExpanded = isExpanded,
                     onBackClick = {
                         coroutineScope.launch {
                             navigator.navigateBack()
@@ -187,60 +216,97 @@ fun HomeScreenContent(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EventsListPane(
     uiState: HomeUiState,
     events: LazyPagingItems<CatalogEvent>,
     selectedEventId: Long?,
-    horizontalPadding: androidx.compose.ui.unit.Dp,
+    isExpanded: Boolean,
     canCreateEvent: Boolean,
     onSelectCategory: (Long?) -> Unit,
     onEventSelected: (CatalogEvent) -> Unit,
     onToggleSaveEvent: (CatalogEvent) -> Unit,
     onRefreshAll: () -> Unit,
-    onCreateEventClick: () -> Unit
+    onCreateEventClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val refreshState = events.loadState.refresh
     val appendState = events.loadState.append
+    val scheme = MaterialTheme.colorScheme
+    val horizontalPadding = if (isExpanded) 24.dp else 16.dp
 
     LazyColumn(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
+            .background(scheme.background)
+            .statusBarsPadding()
             .padding(horizontal = horizontalPadding),
-        contentPadding = PaddingValues(vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(top = 24.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item(key = "header") {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
                     Text(
                         text = "Відкривайте події",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold
+                        style = if (isExpanded) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.displayMedium,
+                        color = scheme.onSurface
                     )
                     Text(
                         text = "Знаходьте найкращі заходи навколо вас",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = scheme.onSurfaceVariant
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    IconButton(onClick = onRefreshAll) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "Оновити список"
-                        )
-                    }
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    NocturneCircleIconButton(
+                        icon = Icons.Default.Refresh,
+                        contentDescription = "Оновити список",
+                        onClick = onRefreshAll
+                    )
                     if (canCreateEvent) {
-                        FilledTonalIconButton(onClick = onCreateEventClick) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = "Створити подію"
+                        if (isExpanded) {
+                            Button(
+                                onClick = onCreateEventClick,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = scheme.primaryContainer,
+                                    contentColor = scheme.onPrimaryContainer
+                                ),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+                                modifier = Modifier.height(40.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Add,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Створити",
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            }
+                        } else {
+                            NocturneCircleIconButton(
+                                icon = Icons.Default.Add,
+                                contentDescription = "Створити подію",
+                                onClick = onCreateEventClick,
+                                isAccent = true
                             )
                         }
                     }
@@ -254,30 +320,48 @@ private fun EventsListPane(
                     Text(
                         text = "Категорії",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        color = scheme.onSurface
                     )
                     if (uiState.isCategoriesLoading && uiState.categories.isEmpty()) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
                             strokeWidth = 2.dp
                         )
+                    } else if (isExpanded) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            NocturneFilterChip(
+                                label = "Усі",
+                                selected = uiState.selectedCategoryId == null,
+                                onClick = { onSelectCategory(null) }
+                            )
+                            uiState.categories.forEach { category ->
+                                NocturneFilterChip(
+                                    label = category.name,
+                                    selected = uiState.selectedCategoryId == category.id,
+                                    onClick = { onSelectCategory(category.id) }
+                                )
+                            }
+                        }
                     } else {
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             item(key = "cat_all") {
-                                FilterChip(
+                                NocturneFilterChip(
+                                    label = "Усі",
                                     selected = uiState.selectedCategoryId == null,
-                                    onClick = { onSelectCategory(null) },
-                                    label = { Text("Усі") }
+                                    onClick = { onSelectCategory(null) }
                                 )
                             }
                             items(
                                 items = uiState.categories,
                                 key = { it.id }
                             ) { category ->
-                                FilterChip(
+                                NocturneFilterChip(
+                                    label = category.name,
                                     selected = uiState.selectedCategoryId == category.id,
-                                    onClick = { onSelectCategory(category.id) },
-                                    label = { Text(category.name) }
+                                    onClick = { onSelectCategory(category.id) }
                                 )
                             }
                         }
@@ -288,20 +372,22 @@ private fun EventsListPane(
 
         item(key = "section_title") {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = "Події каталогу",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    color = scheme.onSurface
                 )
                 if (events.itemCount > 0) {
                     Text(
                         text = "Завантажено: ${events.itemCount}",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = scheme.onSurfaceVariant
                     )
                 }
             }
@@ -324,7 +410,7 @@ private fun EventsListPane(
                             Text(
                                 text = "Завантаження подій...",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = scheme.onSurfaceVariant
                             )
                         }
                     }
@@ -343,13 +429,7 @@ private fun EventsListPane(
             is LoadState.NotLoading -> {
                 if (events.itemCount == 0) {
                     item(key = "empty_state") {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceVariant
-                            )
-                        ) {
+                        NocturneSurfaceCard(modifier = Modifier.fillMaxWidth()) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -361,20 +441,24 @@ private fun EventsListPane(
                                     imageVector = Icons.Default.Event,
                                     contentDescription = null,
                                     modifier = Modifier.size(36.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    tint = scheme.onSurfaceVariant
                                 )
                                 Text(
                                     text = "Подій поки немає",
                                     style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold
+                                    color = scheme.onSurface
                                 )
                                 Text(
                                     text = "Спробуйте змінити категорію або оновити список.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = scheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center
                                 )
-                                OutlinedButton(onClick = { events.refresh() }) {
+                                OutlinedButton(
+                                    onClick = { events.refresh() },
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.dp, scheme.outlineVariant)
+                                ) {
                                     Text("Оновити")
                                 }
                             }
@@ -390,13 +474,22 @@ private fun EventsListPane(
         ) { index ->
             val event = events[index]
             if (event != null) {
-                CatalogEventCard(
-                    event = event,
-                    isSelected = event.id == selectedEventId,
-                    isSaved = event.id in uiState.savedEventIds,
-                    onClick = { onEventSelected(event) },
-                    onToggleSave = { onToggleSaveEvent(event) }
-                )
+                if (!isExpanded && index == 0) {
+                    MobileFeaturedEventCard(
+                        event = event,
+                        isSaved = event.id in uiState.savedEventIds,
+                        onClick = { onEventSelected(event) },
+                        onToggleSave = { onToggleSaveEvent(event) }
+                    )
+                } else {
+                    CatalogEventCard(
+                        event = event,
+                        isSelected = isExpanded && event.id == selectedEventId,
+                        isSaved = event.id in uiState.savedEventIds,
+                        onClick = { onEventSelected(event) },
+                        onToggleSave = { onToggleSaveEvent(event) }
+                    )
+                }
             }
         }
 
@@ -429,6 +522,139 @@ private fun EventsListPane(
 }
 
 @Composable
+private fun MobileFeaturedEventCard(
+    event: CatalogEvent,
+    isSaved: Boolean,
+    onClick: () -> Unit,
+    onToggleSave: () -> Unit
+) {
+    val scheme = MaterialTheme.colorScheme
+    val extended = NocturneTheme.colors
+
+    NocturneSurfaceCard(
+        modifier = Modifier.fillMaxWidth(),
+        onClick = onClick
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            NocturneHeroBackdrop(
+                seed = event.id,
+                height = 172.dp,
+                modifier = Modifier.clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+            ) {
+                if (event.status.isNotBlank()) {
+                    NocturneStatusPill(
+                        text = eventStatusLabel(event.status),
+                        tone = eventStatusTone(event.status),
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(12.dp)
+                    )
+                }
+                Surface(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(12.dp)
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onToggleSave),
+                    shape = CircleShape,
+                    color = extended.heroScrimBase.copy(alpha = 0.72f)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = if (isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                            contentDescription = if (isSaved) "Видалити збережений квиток" else "Зберегти квиток",
+                            tint = if (isSaved) extended.heroAccent else extended.heroOnScrim,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (event.categoryName.isNotBlank()) {
+                        Text(
+                            text = event.categoryName,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = extended.heroAccent
+                        )
+                    }
+                    Text(
+                        text = event.title,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = extended.heroOnScrim,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Event,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = scheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = formatEventDate(event.startsAt),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant
+                        )
+                    }
+                    event.venue?.let { venue ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.LocationOn,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = scheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = "${venue.name}, ${venue.city}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = scheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+                event.venue?.let { venue ->
+                    Spacer(modifier = Modifier.width(8.dp))
+                    NocturneMonoPricePill(
+                        text = "${venue.capacity} місць",
+                        highlighted = true
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun CatalogEventCard(
     event: CatalogEvent,
     isSelected: Boolean,
@@ -436,95 +662,121 @@ private fun CatalogEventCard(
     onClick: () -> Unit,
     onToggleSave: () -> Unit
 ) {
-    val containerColor = if (isSelected) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
-    } else {
-        MaterialTheme.colorScheme.surfaceVariant
-    }
-    val border = if (isSelected) {
-        BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
-    } else {
-        null
-    }
+    val scheme = MaterialTheme.colorScheme
+    val accent = categoryAccentColor(event.categoryName, event.categoryId)
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
-        border = border,
-        colors = CardDefaults.cardColors(containerColor = containerColor)
+    NocturneSurfaceCard(
+        modifier = Modifier.fillMaxWidth(),
+        selected = isSelected,
+        onClick = onClick
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.Top
             ) {
-                Text(
-                    text = event.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                if (event.status.isNotBlank()) {
-                    Spacer(modifier = Modifier.width(8.dp))
-                    StatusBadge(status = event.status)
-                }
-                IconButton(onClick = onToggleSave) {
-                    Icon(
-                        imageVector = if (isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
-                        contentDescription = if (isSaved) "Видалити збережений квиток" else "Зберегти квиток",
-                        tint = if (isSaved) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            if (event.categoryName.isNotBlank()) {
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = event.categoryName,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Default.Event,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = formatEventDate(event.startsAt),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            event.venue?.let { venue ->
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.LocationOn,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (event.categoryName.isNotBlank()) {
+                        Text(
+                            text = event.categoryName,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = accent
+                        )
+                    }
                     Text(
-                        text = "${venue.name}, ${venue.city}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        text = event.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = scheme.onSurface,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (event.status.isNotBlank()) {
+                        NocturneStatusPill(
+                            text = eventStatusLabel(event.status),
+                            tone = eventStatusTone(event.status)
+                        )
+                    }
+                    IconButton(
+                        onClick = onToggleSave,
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                            contentDescription = if (isSaved) "Видалити збережений квиток" else "Зберегти квиток",
+                            tint = if (isSaved) scheme.primary else scheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Event,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = scheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = formatEventDate(event.startsAt),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant
+                        )
+                    }
+                    event.venue?.let { venue ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.LocationOn,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                                tint = scheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = "${venue.name}, ${venue.city}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = scheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+
+                event.venue?.let { venue ->
+                    Spacer(modifier = Modifier.width(8.dp))
+                    NocturneMonoPricePill(
+                        text = "${venue.capacity} місць",
+                        highlighted = isSelected
                     )
                 }
             }
@@ -538,16 +790,21 @@ private fun EventDetailPane(
     event: CatalogEvent?,
     isSaved: Boolean,
     showBackButton: Boolean,
+    isExpanded: Boolean,
     onBackClick: () -> Unit,
     onToggleSave: () -> Unit,
     onCategoryClick: (Long, String) -> Unit,
     onOpenFullDetails: (Long) -> Unit
 ) {
+    val scheme = MaterialTheme.colorScheme
+    val extended = NocturneTheme.colors
+
     if (event == null) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(24.dp),
+                .background(scheme.surfaceContainerLowest)
+                .padding(32.dp),
             contentAlignment = Alignment.Center
         ) {
             Column(
@@ -558,18 +815,18 @@ private fun EventDetailPane(
                     imageVector = Icons.Default.Event,
                     contentDescription = null,
                     modifier = Modifier.size(48.dp),
-                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f)
+                    tint = scheme.primary.copy(alpha = 0.7f)
                 )
                 Text(
                     text = "Оберіть подію зі списку",
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
+                    color = scheme.onSurface,
                     textAlign = TextAlign.Center
                 )
                 Text(
                     text = "Натисніть на будь-яку подію, щоб переглянути детальну інформацію, місце проведення та теги.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = scheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )
             }
@@ -580,176 +837,241 @@ private fun EventDetailPane(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(scheme.surfaceContainerLowest)
+            .statusBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(if (isExpanded) 32.dp else 16.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         if (showBackButton) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                IconButton(onClick = onBackClick) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Назад до списку"
-                    )
-                }
+                NocturneCircleIconButton(
+                    icon = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Назад до списку",
+                    onClick = onBackClick
+                )
                 Text(
                     text = "Деталі події",
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
+                    color = scheme.onSurface
                 )
             }
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(180.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            MaterialTheme.colorScheme.primary,
-                            MaterialTheme.colorScheme.tertiary
-                        )
-                    )
-                )
-                .padding(20.dp),
-            contentAlignment = Alignment.BottomStart
+        // Hero Cover with Nocturne Pulse scrim
+        NocturneHeroBackdrop(
+            seed = event.id,
+            height = if (isExpanded) 260.dp else 200.dp
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (event.categoryName.isNotBlank()) {
-                        AssistChip(
-                            onClick = { onCategoryClick(event.categoryId, event.categoryName) },
-                            label = { Text(event.categoryName) },
-                            colors = AssistChipDefaults.assistChipColors(
-                                containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f)
-                            )
-                        )
-                    }
-                    if (event.status.isNotBlank()) {
-                        StatusBadge(status = event.status)
-                    }
-                }
-                Text(
-                    text = event.title,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-
-        Card(
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Bottom
             ) {
-                DetailInfoRow(
-                    icon = Icons.Default.Event,
-                    title = "Дата та час",
-                    subtitle = "${formatEventDate(event.startsAt)} — ${formatEventDate(event.endsAt)}"
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (event.categoryName.isNotBlank()) {
+                            Surface(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable { onCategoryClick(event.categoryId, event.categoryName) },
+                                shape = CircleShape,
+                                color = scheme.primary
+                            ) {
+                                Text(
+                                    text = event.categoryName,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = scheme.onPrimary,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                        if (event.status.isNotBlank()) {
+                            NocturneStatusPill(
+                                text = eventStatusLabel(event.status),
+                                tone = eventStatusTone(event.status)
+                            )
+                        }
+                    }
+                    Text(
+                        text = event.title,
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = extended.heroOnScrim,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                event.venue?.let { venue ->
+                    Spacer(modifier = Modifier.width(12.dp))
+                    NocturneMonoPricePill(
+                        text = "${venue.capacity} місць",
+                        onHero = true
+                    )
+                }
+            }
+        }
+
+        // Key Attributes Grid (3 columns on desktop, stacked on mobile)
+        if (isExpanded) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                NocturneAttributeCard(
+                    icon = Icons.Default.CalendarMonth,
+                    label = "Дата і час",
+                    value = formatEventDate(event.startsAt),
+                    subtitle = "До ${formatEventDate(event.endsAt)}",
+                    accentColor = scheme.primary,
+                    modifier = Modifier.weight(1f)
+                )
+                NocturneAttributeCard(
+                    icon = Icons.Default.LocationOn,
+                    label = "Локація",
+                    value = event.venue?.name ?: "Уточнюється",
+                    subtitle = event.venue?.let { "${it.city}, ${it.address}" } ?: "",
+                    accentColor = scheme.secondary,
+                    modifier = Modifier.weight(1f)
+                )
+                NocturneAttributeCard(
+                    icon = Icons.Default.Groups,
+                    label = "Місткість",
+                    value = event.venue?.let { "${it.capacity} місць" } ?: "—",
+                    subtitle = event.organizerName.ifBlank { "Перевірений організатор" },
+                    accentColor = extended.success,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                NocturneAttributeCard(
+                    icon = Icons.Default.CalendarMonth,
+                    label = "Дата і час",
+                    value = formatEventDate(event.startsAt),
+                    subtitle = "До ${formatEventDate(event.endsAt)}",
+                    accentColor = scheme.primary,
+                    modifier = Modifier.fillMaxWidth()
                 )
                 event.venue?.let { venue ->
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                    DetailInfoRow(
+                    NocturneAttributeCard(
                         icon = Icons.Default.LocationOn,
-                        title = venue.name,
-                        subtitle = "${venue.address}, ${venue.city}, ${venue.country}"
-                    )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                    DetailInfoRow(
-                        icon = Icons.Default.Groups,
-                        title = "Місткість локації",
-                        subtitle = "${venue.capacity} місць"
-                    )
-                }
-                if (event.organizerName.isNotBlank()) {
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                    DetailInfoRow(
-                        icon = Icons.Default.Person,
-                        title = "Організатор",
-                        subtitle = event.organizerName
+                        label = "Локація",
+                        value = venue.name,
+                        subtitle = "${venue.city}, ${venue.address}",
+                        accentColor = scheme.secondary,
+                        modifier = Modifier.fillMaxWidth()
                     )
                 }
             }
         }
 
-        if (event.tags.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Теги",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
+        // Description & Tags
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (!event.description.isNullOrBlank()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Про подію",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = scheme.onSurface
+                    )
+                    Text(
+                        text = event.description,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = scheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            if (event.tags.isNotEmpty()) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     event.tags.forEach { tag ->
-                        SuggestionChip(
-                            onClick = {},
-                            label = { Text("#$tag") }
-                        )
+                        NocturneTagChip(label = "#$tag")
                     }
                 }
             }
         }
 
-        if (!event.description.isNullOrBlank()) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "Про подію",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+        Spacer(modifier = Modifier.weight(1f, fill = false))
+
+        // Bottom Actions
+        HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.VerifiedUser,
+                    contentDescription = null,
+                    tint = scheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
                 )
                 Text(
-                    text = event.description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f)
+                    text = "Організатор: ${event.organizerName.ifBlank { "EventPlatform" }} · Миттєвий QR-квиток",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant
                 )
             }
-        }
 
-        OutlinedButton(
-            onClick = onToggleSave,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Icon(
-                imageVector = if (isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
-                contentDescription = null
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = if (isSaved) "Видалити збережений квиток" else "Зберегти квиток локально",
-                fontWeight = FontWeight.SemiBold
-            )
-        }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = onToggleSave,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, scheme.outlineVariant),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = scheme.surfaceContainerHigh,
+                        contentColor = scheme.onSurface
+                    ),
+                    modifier = Modifier.height(44.dp)
+                ) {
+                    Icon(
+                        imageVector = if (isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = if (isSaved) "Збережено" else "Зберегти",
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
 
-        Button(
-            onClick = { onOpenFullDetails(event.id) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Відкрити повну сторінку події", fontWeight = FontWeight.SemiBold)
+                Button(
+                    onClick = { onOpenFullDetails(event.id) },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = scheme.primary,
+                        contentColor = scheme.onPrimary
+                    ),
+                    modifier = Modifier.height(44.dp)
+                ) {
+                    Text(
+                        text = "Обрати квиток",
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
         }
     }
 }
@@ -759,12 +1081,12 @@ private fun PagingErrorCard(
     message: String,
     onRetry: () -> Unit
 ) {
-    Card(
+    val scheme = MaterialTheme.colorScheme
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer
-        )
+        shape = RoundedCornerShape(16.dp),
+        color = scheme.errorContainer,
+        border = BorderStroke(1.dp, scheme.error.copy(alpha = 0.4f))
     ) {
         Column(
             modifier = Modifier
@@ -776,111 +1098,74 @@ private fun PagingErrorCard(
             Icon(
                 imageVector = Icons.Default.ErrorOutline,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onErrorContainer
+                tint = scheme.onErrorContainer
             )
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onErrorContainer,
+                color = scheme.onErrorContainer,
                 textAlign = TextAlign.Center
             )
-            Button(onClick = onRetry) {
+            Button(
+                onClick = onRetry,
+                shape = RoundedCornerShape(12.dp)
+            ) {
                 Text("Спробувати ще раз")
             }
         }
     }
 }
 
-@Composable
-private fun StatusBadge(status: String) {
-    Surface(
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer
-    ) {
-        Text(
-            text = status,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-        )
-    }
-}
-
-@Composable
-private fun DetailInfoRow(
-    icon: ImageVector,
-    title: String,
-    subtitle: String
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(22.dp)
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Column {
-            Text(
-                text = title,
-                fontWeight = FontWeight.SemiBold,
-                style = MaterialTheme.typography.bodyMedium
-            )
-            Text(
-                text = subtitle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall
-            )
-        }
-    }
-}
-
 private fun formatEventDate(isoString: String): String {
-    return isoString
-        .replace('T', ' ')
-        .substringBefore('+')
-        .substringBefore('Z')
-        .take(16)
+    return try {
+        val datePart = isoString.substringBefore("T")
+        val timePart = isoString.substringAfter("T", "").take(5)
+        val parts = datePart.split("-")
+        if (parts.size == 3) {
+            val formattedDate = "${parts[2]}.${parts[1]}.${parts[0]}"
+            if (timePart.isNotBlank()) "$formattedDate, $timePart" else formattedDate
+        } else {
+            isoString
+        }
+    } catch (_: Exception) {
+        isoString
+    }
 }
 
-@Preview
-@Composable
-fun HomeScreenPreview() {
-    val sampleEvents = listOf(
-        CatalogEvent(
-            id = 1L,
-            publicId = "a1000000-0000-4000-8000-000000000001",
-            organizerId = 1L,
-            organizerName = "Demo Events",
-            categoryId = 1L,
-            categoryName = "Concerts",
-            title = "Demo Concert",
-            description = "Sample event for the Event Catalog database.",
-            startsAt = "2099-06-15T18:00:00+03:00",
-            endsAt = "2099-06-15T21:00:00+03:00",
-            status = "PUBLISHED",
-            venue = EventVenue(
-                name = "Central Hall",
-                address = "1 Main Street",
-                city = "Kyiv",
-                country = "Ukraine",
-                capacity = 500
-            ),
-            tags = listOf("Live music")
-        )
+private val previewEvents = listOf(
+    CatalogEvent(
+        id = 1L,
+        publicId = "evt-1",
+        organizerId = 10L,
+        organizerName = "Nocturne Booking",
+        categoryId = 1L,
+        categoryName = "Концерти",
+        title = "Synthwave Night: Київ",
+        description = "Нічний лайв-сет у стилі synthwave та melodic techno від чотирьох незалежних артистів.",
+        startsAt = "2026-12-14T19:00:00Z",
+        endsAt = "2026-12-15T01:00:00Z",
+        status = "Published",
+        venue = EventVenue("Origin Stage", "вул. Січових Стрільців", "Київ", "Україна", 420),
+        tags = listOf("synthwave", "live-electronic", "київ")
     )
-    val pagingItems = remember { flowOf(PagingData.from(sampleEvents)) }.collectAsLazyPagingItems()
-    AppTheme {
+)
+
+@Preview(showBackground = true)
+@Composable
+private fun HomeScreenPreview() {
+    AppTheme(darkTheme = true) {
+        val pagingItems = remember { flowOf(PagingData.from(previewEvents)) }.collectAsLazyPagingItems()
         HomeScreenContent(
             uiState = HomeUiState(
                 categories = listOf(
-                    CatalogCategory(1L, "Concerts"),
-                    CatalogCategory(2L, "Conferences")
+                    CatalogCategory(1L, "Концерти"),
+                    CatalogCategory(2L, "Технології"),
+                    CatalogCategory(3L, "Стендап")
                 ),
-                selectedEvent = sampleEvents.first()
+                selectedEvent = previewEvents.first()
             ),
             events = pagingItems,
+            canCreateEvent = true,
             onSelectCategory = {},
             onSelectEvent = {},
             onToggleSaveEvent = {},

@@ -1,30 +1,62 @@
 package ua.education.eventplatform.presentation.screen
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.ConfirmationNumber
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.LocalActivity
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.AdminPanelSettings
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LocalActivity
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import ua.education.eventplatform.domain.model.UserAccessProfile
+import ua.education.eventplatform.presentation.components.NocturneCircleIconButton
 import ua.education.eventplatform.presentation.navigation.MainTab
 import ua.education.eventplatform.presentation.screen.main.HomeScreen
 import ua.education.eventplatform.presentation.screen.main.ProfileScreen
 import ua.education.eventplatform.presentation.screen.main.SearchScreen
 import ua.education.eventplatform.presentation.screen.main.TicketsScreen
 import ua.education.eventplatform.presentation.screen.management.ManagementScreen
+import ua.education.eventplatform.presentation.theme.LocalThemeController
+import ua.education.eventplatform.presentation.utils.rememberAppWindowSizeInfo
 
 fun allowedMainTabs(accessProfile: UserAccessProfile): List<MainTab> {
     return buildList {
@@ -46,12 +78,20 @@ fun defaultMainTab(accessProfile: UserAccessProfile): MainTab {
     return allowedMainTabs(accessProfile).firstOrNull() ?: MainTab.Profile
 }
 
-private fun MainTab.icon(): ImageVector = when (this) {
-    MainTab.Home -> Icons.Default.Home
-    MainTab.Search -> Icons.Default.Search
-    MainTab.Tickets -> Icons.Default.ConfirmationNumber
-    MainTab.Management -> Icons.Default.AdminPanelSettings
-    MainTab.Profile -> Icons.Default.Person
+private fun MainTab.filledIcon(): ImageVector = when (this) {
+    MainTab.Home -> Icons.Filled.Home
+    MainTab.Search -> Icons.Filled.Search
+    MainTab.Tickets -> Icons.Filled.LocalActivity
+    MainTab.Management -> Icons.Filled.AdminPanelSettings
+    MainTab.Profile -> Icons.Filled.Person
+}
+
+private fun MainTab.outlinedIcon(): ImageVector = when (this) {
+    MainTab.Home -> Icons.Outlined.Home
+    MainTab.Search -> Icons.Outlined.Search
+    MainTab.Tickets -> Icons.Outlined.LocalActivity
+    MainTab.Management -> Icons.Outlined.AdminPanelSettings
+    MainTab.Profile -> Icons.Outlined.Person
 }
 
 @Composable
@@ -71,62 +111,245 @@ fun MainScreen(
 ) {
     val visibleTabs = allowedMainTabs(accessProfile)
     val effectiveTab = if (currentTab in visibleTabs) currentTab else defaultMainTab(accessProfile)
+    val windowSizeInfo = rememberAppWindowSizeInfo()
+    val useNavigationRail = windowSizeInfo.isExpanded || windowSizeInfo.isMedium
+    val themeController = LocalThemeController.current
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = {
-            NavigationBar {
-                visibleTabs.forEach { tab ->
-                    NavigationBarItem(
-                        selected = effectiveTab == tab,
-                        onClick = { onTabSelected(tab) },
-                        icon = { Icon(imageVector = tab.icon(), contentDescription = tab.title) },
-                        label = { Text(tab.title) }
-                    )
+    val contentBlock: @Composable () -> Unit = {
+        when (effectiveTab) {
+            is MainTab.Home -> HomeScreen(
+                accessProfile = accessProfile,
+                onEventClick = onNavigateToEventDetails,
+                onCategoryClick = onNavigateToCategory,
+                onCreateEventClick = onNavigateToCreateEvent
+            )
+            is MainTab.Search -> SearchScreen(
+                accessProfile = accessProfile,
+                onEventClick = onNavigateToEventDetails,
+                onCategoryClick = onNavigateToCategory
+            )
+            is MainTab.Tickets -> TicketsScreen(
+                accessProfile = accessProfile,
+                onTicketClick = onNavigateToTicketDetails,
+                onOrderClick = onNavigateToOrderDetails,
+                onScanClick = onNavigateToScanner
+            )
+            is MainTab.Management -> ManagementScreen(
+                accessProfile = accessProfile,
+                onCreateEventClick = onNavigateToCreateEvent,
+                onScannerClick = onNavigateToScanner,
+                onOrdersClick = { onTabSelected(MainTab.Tickets) },
+                onPaymentsClick = onNavigateToPayments,
+                onUsersManagementClick = onNavigateToUsersManagement
+            )
+            is MainTab.Profile -> ProfileScreen(
+                accessProfile = accessProfile,
+                onCreateEventClick = onNavigateToCreateEvent,
+                onScannerClick = onNavigateToScanner,
+                onOrdersClick = { onTabSelected(MainTab.Tickets) },
+                onPaymentsClick = onNavigateToPayments,
+                onUsersManagementClick = onNavigateToUsersManagement,
+                onLogoutClick = onNavigateToAuth
+            )
+        }
+    }
+
+    if (useNavigationRail) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background
+        ) {
+            Row(modifier = Modifier.fillMaxSize()) {
+                NocturneNavigationRail(
+                    tabs = visibleTabs,
+                    selectedTab = effectiveTab,
+                    isDarkTheme = themeController.isDarkTheme,
+                    onTabSelected = onTabSelected,
+                    onToggleTheme = themeController.onToggleTheme
+                )
+                VerticalDivider(
+                    thickness = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                ) {
+                    contentBlock()
                 }
             }
         }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
+    } else {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
+            bottomBar = {
+                NocturneBottomNavigationBar(
+                    tabs = visibleTabs,
+                    selectedTab = effectiveTab,
+                    onTabSelected = onTabSelected
+                )
+            }
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
+                contentBlock()
+            }
+        }
+    }
+}
+
+@Composable
+private fun NocturneNavigationRail(
+    tabs: List<MainTab>,
+    selectedTab: MainTab,
+    isDarkTheme: Boolean,
+    onTabSelected: (MainTab) -> Unit,
+    onToggleTheme: () -> Unit
+) {
+    val scheme = MaterialTheme.colorScheme
+    Column(
+        modifier = Modifier
+            .width(88.dp)
+            .fillMaxHeight()
+            .background(scheme.surfaceContainerLow)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(vertical = 24.dp, horizontal = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            when (effectiveTab) {
-                is MainTab.Home -> HomeScreen(
-                    accessProfile = accessProfile,
-                    onEventClick = onNavigateToEventDetails,
-                    onCategoryClick = onNavigateToCategory,
-                    onCreateEventClick = onNavigateToCreateEvent
-                )
-                is MainTab.Search -> SearchScreen(
-                    accessProfile = accessProfile,
-                    onEventClick = onNavigateToEventDetails,
-                    onCategoryClick = onNavigateToCategory
-                )
-                is MainTab.Tickets -> TicketsScreen(
-                    accessProfile = accessProfile,
-                    onTicketClick = onNavigateToTicketDetails,
-                    onOrderClick = onNavigateToOrderDetails,
-                    onScanClick = onNavigateToScanner
-                )
-                is MainTab.Management -> ManagementScreen(
-                    accessProfile = accessProfile,
-                    onCreateEventClick = onNavigateToCreateEvent,
-                    onScannerClick = onNavigateToScanner,
-                    onOrdersClick = { onTabSelected(MainTab.Tickets) },
-                    onPaymentsClick = onNavigateToPayments,
-                    onUsersManagementClick = onNavigateToUsersManagement
-                )
-                is MainTab.Profile -> ProfileScreen(
-                    accessProfile = accessProfile,
-                    onCreateEventClick = onNavigateToCreateEvent,
-                    onScannerClick = onNavigateToScanner,
-                    onOrdersClick = { onTabSelected(MainTab.Tickets) },
-                    onPaymentsClick = onNavigateToPayments,
-                    onUsersManagementClick = onNavigateToUsersManagement,
-                    onLogoutClick = onNavigateToAuth
-                )
+            // Nocturne Pulse Brand Mark
+            Surface(
+                modifier = Modifier.size(44.dp),
+                shape = RoundedCornerShape(16.dp),
+                color = scheme.primaryContainer,
+                contentColor = scheme.onPrimaryContainer
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Filled.ConfirmationNumber,
+                        contentDescription = "EventPlatform",
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                tabs.forEach { tab ->
+                    val selected = tab == selectedTab
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onTabSelected(tab) }
+                            .padding(vertical = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(56.dp)
+                                .height(32.dp)
+                                .clip(CircleShape)
+                                .background(if (selected) scheme.primary else Color.Transparent),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (selected) tab.filledIcon() else tab.outlinedIcon(),
+                                contentDescription = tab.title,
+                                tint = if (selected) scheme.onPrimary else scheme.onSurfaceVariant,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Text(
+                            text = tab.title,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+
+        NocturneCircleIconButton(
+            icon = if (isDarkTheme) Icons.Default.LightMode else Icons.Default.DarkMode,
+            contentDescription = "Перемкнути тему",
+            onClick = onToggleTheme
+        )
+    }
+}
+
+@Composable
+private fun NocturneBottomNavigationBar(
+    tabs: List<MainTab>,
+    selectedTab: MainTab,
+    onTabSelected: (MainTab) -> Unit
+) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(
+        color = scheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                tabs.forEach { tab ->
+                    val selected = tab == selectedTab
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onTabSelected(tab) }
+                            .padding(vertical = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(48.dp)
+                                .height(28.dp)
+                                .clip(CircleShape)
+                                .background(if (selected) scheme.primary else Color.Transparent),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (selected) tab.filledIcon() else tab.outlinedIcon(),
+                                contentDescription = tab.title,
+                                tint = if (selected) scheme.onPrimary else scheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Text(
+                            text = tab.title,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (selected) scheme.onSurface else scheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
             }
         }
     }

@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import ua.education.eventplatform.data.utils.Result
 import ua.education.eventplatform.domain.model.CatalogCategory
+import ua.education.eventplatform.domain.model.UserAccessProfile
 import ua.education.eventplatform.domain.usecase.catalog.GetCategoriesUseCase
 import ua.education.eventplatform.domain.usecase.catalog.GetEventsPageUseCase
 import ua.education.eventplatform.domain.usecase.tickets.ObserveSavedEventIdsUseCase
@@ -39,12 +40,13 @@ class HomeViewModelTest {
 
     private fun createViewModel(
         catalogRepo: FakeEventCatalogRepository,
-        savedTicketRepo: FakeSavedTicketRepository
+        savedTicketRepo: FakeSavedTicketRepository,
+        authRepo: FakeAuthRepository = FakeAuthRepository(UserAccessProfile(userId = "user-1", isAuthenticated = true))
     ): HomeViewModel = HomeViewModel(
         getEventsPageUseCase = GetEventsPageUseCase(catalogRepo),
         getCategoriesUseCase = GetCategoriesUseCase(catalogRepo),
-        observeSavedEventIdsUseCase = ObserveSavedEventIdsUseCase(savedTicketRepo),
-        toggleSavedTicketUseCase = ToggleSavedTicketUseCase(savedTicketRepo)
+        observeSavedEventIdsUseCase = ObserveSavedEventIdsUseCase(savedTicketRepo, authRepo),
+        toggleSavedTicketUseCase = ToggleSavedTicketUseCase(savedTicketRepo, authRepo)
     )
 
     @Test

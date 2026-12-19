@@ -48,6 +48,6 @@ class OnboardingViewModel(
         if (_state.value.isCompleted) return
         completeOnboardingUseCase()
         _state.value = _state.value.copy(isCompleted = true)
-        _effects.trySend(OnboardingEffect.NavigateToAuth)
+        _effects.trySend(OnboardingEffect.NavigateToMain)
     }
 }

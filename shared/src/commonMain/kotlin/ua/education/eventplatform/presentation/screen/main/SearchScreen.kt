@@ -74,6 +74,7 @@ fun SearchScreen(
     accessProfile: UserAccessProfile,
     onEventClick: (Long) -> Unit,
     onCategoryClick: (Long, String) -> Unit,
+    onRequireAuth: (String) -> Unit = {},
     viewModel: SearchViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -293,7 +294,13 @@ fun SearchScreen(
                         event = event,
                         isSaved = event.id in state.savedEventIds,
                         onClick = { onEventClick(event.id) },
-                        onToggleSaved = { viewModel.toggleSaved(event) }
+                        onToggleSaved = {
+                            if (accessProfile.canUseLocalStorage) {
+                                viewModel.toggleSaved(event)
+                            } else {
+                                onRequireAuth("Увійдіть в акаунт, щоб зберігати події в локальному сховищі")
+                            }
+                        }
                     )
                 }
             }

@@ -42,7 +42,9 @@ internal class FakeOnboardingRepository : OnboardingRepository {
     }
 }
 
-internal class FakeAuthRepository : AuthRepository {
+internal class FakeAuthRepository(
+    initialProfile: UserAccessProfile = UserAccessProfile.Anonymous
+) : AuthRepository {
     var loginHandler: suspend (String, String) -> Result<AuthSession> = { _, _ ->
         Result.Success(AuthSession(AuthTokens(accessToken = "access-token", refreshToken = "refresh-token")))
     }
@@ -55,7 +57,11 @@ internal class FakeAuthRepository : AuthRepository {
     var registerCalls: MutableList<Triple<String, String, String>> = mutableListOf()
     var logoutCalls: Int = 0
 
-    private val accessProfileFlow = MutableStateFlow(UserAccessProfile.Anonymous)
+    val accessProfileFlow = MutableStateFlow(initialProfile)
+
+    fun setAccessProfile(profile: UserAccessProfile) {
+        accessProfileFlow.value = profile
+    }
 
     override suspend fun login(email: String, password: String): Result<AuthSession> {
         loginCalls += email to password

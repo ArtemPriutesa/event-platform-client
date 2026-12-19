@@ -24,8 +24,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AddCircle
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.DarkMode
@@ -66,6 +68,7 @@ fun ProfileScreen(
     onOrdersClick: () -> Unit,
     onPaymentsClick: () -> Unit,
     onUsersManagementClick: () -> Unit,
+    onSignInClick: () -> Unit = {},
     onLogoutClick: () -> Unit
 ) {
     val windowInfo = rememberAppWindowSizeInfo()
@@ -145,12 +148,18 @@ fun ProfileScreen(
                                     tone = NocturneBadgeTone.Tertiary
                                 )
                             }
-                            accessProfile.email?.takeIf { it.isNotBlank() }?.let { email ->
+                            val subtitleText = accessProfile.email?.takeIf { it.isNotBlank() }
+                                ?: if (!accessProfile.isAuthenticated) {
+                                    "Перегляд каталогу та пошук доступні без входу"
+                                } else {
+                                    null
+                                }
+                            subtitleText?.let { subtitle ->
                                 Text(
-                                    text = email,
+                                    text = subtitle,
                                     style = if (isExpanded) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall,
                                     color = scheme.onSurfaceVariant,
-                                    maxLines = 1,
+                                    maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
@@ -160,26 +169,50 @@ fun ProfileScreen(
                     Spacer(modifier = Modifier.width(12.dp))
 
                     if (isExpanded) {
-                        Button(
-                            onClick = onLogoutClick,
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = scheme.errorContainer,
-                                contentColor = scheme.onErrorContainer
-                            ),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                            modifier = Modifier.height(40.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Logout,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(
-                                text = "Вийти",
-                                style = MaterialTheme.typography.labelMedium
-                            )
+                        if (accessProfile.isAuthenticated) {
+                            Button(
+                                onClick = onLogoutClick,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = scheme.errorContainer,
+                                    contentColor = scheme.onErrorContainer
+                                ),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                                modifier = Modifier.height(40.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Logout,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Вийти",
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
+                        } else {
+                            Button(
+                                onClick = onSignInClick,
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = scheme.primary,
+                                    contentColor = scheme.onPrimary
+                                ),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                                modifier = Modifier.height(40.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.Login,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Увійти",
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
                         }
                     } else {
                         NocturneCircleIconButton(
@@ -191,8 +224,66 @@ fun ProfileScreen(
                 }
             }
 
+            if (!accessProfile.isAuthenticated) {
+                NocturneSurfaceCard(
+                    modifier = Modifier.fillMaxWidth(),
+                    containerColor = scheme.surfaceContainerLow
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(if (isExpanded) 24.dp else 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            text = "Авторизація відкриває додаткові можливості",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = scheme.onSurface
+                        )
+                        ProfileOptionRow(
+                            icon = Icons.Default.ConfirmationNumber,
+                            iconTint = scheme.primary,
+                            title = "Оформлення замовлень та перегляд квитків",
+                            bordered = !isExpanded,
+                            onClick = onSignInClick
+                        )
+                        ProfileOptionRow(
+                            icon = Icons.Default.Bookmark,
+                            iconTint = scheme.secondary,
+                            title = "Локальне сховище збережених подій офлайн",
+                            bordered = !isExpanded,
+                            onClick = onSignInClick
+                        )
+                        Button(
+                            onClick = onSignInClick,
+                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = scheme.primary,
+                                contentColor = scheme.onPrimary
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(46.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Login,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Увійти / Зареєструватися",
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    }
+                }
+            }
+
             // Two-Column Grid on Desktop / Stacked Sections on Mobile
-            if (isExpanded) {
+            if (!accessProfile.isAuthenticated) {
+                // Guest state is rendered above
+            } else if (isExpanded) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(24.dp),

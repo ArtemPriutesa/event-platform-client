@@ -14,6 +14,7 @@ import ua.education.eventplatform.domain.model.ReservationDetails
 import ua.education.eventplatform.domain.model.ReservationItemDetails
 import ua.education.eventplatform.domain.model.ReservationSummary
 import ua.education.eventplatform.domain.model.SavedTicket
+import ua.education.eventplatform.domain.model.UserAccessProfile
 import ua.education.eventplatform.domain.usecase.tickets.DeleteSavedTicketUseCase
 import ua.education.eventplatform.domain.usecase.tickets.ObserveSavedTicketsUseCase
 import ua.education.eventplatform.presentation.screen.main.TicketsViewModel
@@ -42,10 +43,11 @@ class TicketsViewModelTest {
 
     private fun createViewModel(
         savedRepo: FakeSavedTicketRepository,
-        ticketingRepo: FakeTicketingRepository
+        ticketingRepo: FakeTicketingRepository,
+        authRepo: FakeAuthRepository = FakeAuthRepository(UserAccessProfile(userId = "user-1", isAuthenticated = true))
     ): TicketsViewModel = TicketsViewModel(
-        observeSavedTicketsUseCase = ObserveSavedTicketsUseCase(savedRepo),
-        deleteSavedTicketUseCase = DeleteSavedTicketUseCase(savedRepo),
+        observeSavedTicketsUseCase = ObserveSavedTicketsUseCase(savedRepo, authRepo),
+        deleteSavedTicketUseCase = DeleteSavedTicketUseCase(savedRepo, authRepo),
         ticketingRepository = ticketingRepo
     )
 

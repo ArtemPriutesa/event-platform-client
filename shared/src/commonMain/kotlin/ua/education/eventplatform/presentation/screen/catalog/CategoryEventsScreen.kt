@@ -54,6 +54,7 @@ import org.koin.compose.koinInject
 import ua.education.eventplatform.data.utils.onFailure
 import ua.education.eventplatform.data.utils.onSuccess
 import ua.education.eventplatform.domain.model.CatalogEvent
+import ua.education.eventplatform.domain.model.UserAccessProfile
 import ua.education.eventplatform.domain.usecase.catalog.GetEventsPageUseCase
 import ua.education.eventplatform.domain.usecase.tickets.ObserveSavedEventIdsUseCase
 import ua.education.eventplatform.domain.usecase.tickets.ToggleSavedTicketUseCase
@@ -64,8 +65,10 @@ import ua.education.eventplatform.presentation.utils.formatIsoDateTime
 fun CategoryEventsScreen(
     categoryId: Long,
     categoryName: String,
+    accessProfile: UserAccessProfile = UserAccessProfile.Anonymous,
     onBackClick: () -> Unit,
-    onEventClick: (Long) -> Unit
+    onEventClick: (Long) -> Unit,
+    onRequireAuth: (String) -> Unit = {}
 ) {
     val getEventsPage: GetEventsPageUseCase = koinInject()
     val observeSavedEventIds: ObserveSavedEventIdsUseCase = koinInject()
@@ -178,7 +181,13 @@ fun CategoryEventsScreen(
                                 modifier = Modifier.weight(1f)
                             )
                             IconButton(
-                                onClick = { coroutineScope.launch { toggleSavedTicket(event) } }
+                                onClick = {
+                                    if (accessProfile.canUseLocalStorage) {
+                                        coroutineScope.launch { toggleSavedTicket(event) }
+                                    } else {
+                                        onRequireAuth("Увійдіть в акаунт, щоб зберігати події в локальному сховищі")
+                                    }
+                                }
                             ) {
                                 Icon(
                                     imageVector = if (isSaved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,

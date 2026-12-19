@@ -102,6 +102,7 @@ fun HomeScreen(
     onEventClick: (Long) -> Unit,
     onCategoryClick: (Long, String) -> Unit,
     onCreateEventClick: () -> Unit,
+    onRequireAuth: (String) -> Unit = {},
     viewModel: HomeViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -114,7 +115,13 @@ fun HomeScreen(
         onSelectCategory = viewModel::selectCategory,
         onOpenCategoryEvents = onCategoryClick,
         onSelectEvent = viewModel::selectEvent,
-        onToggleSaveEvent = viewModel::toggleSaveTicket,
+        onToggleSaveEvent = { event ->
+            if (accessProfile.canUseLocalStorage) {
+                viewModel.toggleSaveTicket(event)
+            } else {
+                onRequireAuth("Увійдіть в акаунт, щоб зберігати події в локальному сховищі")
+            }
+        },
         onRefreshAll = {
             viewModel.loadCategories()
             events.refresh()

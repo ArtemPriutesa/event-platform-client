@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import ua.education.eventplatform.data.utils.Result
+import ua.education.eventplatform.domain.model.AppPermission
 import ua.education.eventplatform.domain.model.ReservationDetails
 import ua.education.eventplatform.domain.model.TicketTypesPage
 import ua.education.eventplatform.domain.model.UserAccessProfile
@@ -101,11 +102,36 @@ class BookTicketsViewModelTest {
     fun submitWithoutTicketsSetsValidationError() = runTest(testDispatcher) {
         val ticketingRepo = FakeTicketingRepository()
         val viewModel = BookTicketsViewModel(ticketingRepo)
+        val profile = UserAccessProfile(
+            userId = "u1",
+            isAuthenticated = true,
+            grantedPermissions = setOf(AppPermission.ORDERS_WRITE)
+        )
 
-        viewModel.submitReservation(UserAccessProfile(userId = "u1"))
+        viewModel.submitReservation(profile)
         advanceUntilIdle()
 
         assertEquals("Оберіть хоча б один квиток.", viewModel.uiState.value.error)
+        assertTrue(ticketingRepo.createdPayloads.isEmpty())
+    }
+
+    @Test
+    fun submitReservationRejectsUnauthenticatedGuest() = runTest(testDispatcher) {
+        val standard = sampleTicketType(id = 10L, price = 500.0, availableQuantity = 10)
+        val ticketingRepo = FakeTicketingRepository().apply {
+            ticketTypesHandler = { Result.Success(TicketTypesPage(listOf(standard), 1, 1, 100, false)) }
+        }
+        val viewModel = BookTicketsViewModel(ticketingRepo)
+
+        viewModel.initialize("event-pub-1", UserAccessProfile.Anonymous)
+        advanceUntilIdle()
+        viewModel.increment(standard)
+        viewModel.onContactNameChange("Гість")
+        viewModel.onContactEmailChange("guest@example.com")
+        viewModel.submitReservation(UserAccessProfile.Anonymous)
+        advanceUntilIdle()
+
+        assertEquals("Для оформлення замовлення необхідна авторизація.", viewModel.uiState.value.error)
         assertTrue(ticketingRepo.createdPayloads.isEmpty())
     }
 
@@ -129,7 +155,13 @@ class BookTicketsViewModelTest {
             }
         }
         val viewModel = BookTicketsViewModel(ticketingRepo)
-        val profile = UserAccessProfile(userId = "user-42", userName = "Олена", email = "olena@example.com")
+        val profile = UserAccessProfile(
+            userId = "user-42",
+            userName = "Олена",
+            email = "olena@example.com",
+            isAuthenticated = true,
+            grantedPermissions = setOf(AppPermission.ORDERS_WRITE)
+        )
 
         viewModel.initialize("event-pub-1", profile)
         advanceUntilIdle()
@@ -165,7 +197,13 @@ class BookTicketsViewModelTest {
             createReservationHandler = { Result.Failure("Квитки закінчились") }
         }
         val viewModel = BookTicketsViewModel(ticketingRepo)
-        val profile = UserAccessProfile(userId = "user-42", userName = "Олена", email = "olena@example.com")
+        val profile = UserAccessProfile(
+            userId = "user-42",
+            userName = "Олена",
+            email = "olena@example.com",
+            isAuthenticated = true,
+            grantedPermissions = setOf(AppPermission.ORDERS_WRITE)
+        )
 
         viewModel.initialize("event-pub-1", profile)
         advanceUntilIdle()

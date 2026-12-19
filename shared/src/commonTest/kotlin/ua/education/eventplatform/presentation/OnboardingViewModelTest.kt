@@ -58,7 +58,7 @@ class OnboardingViewModelTest {
         assertTrue(viewModel.state.value.isCompleted)
         assertTrue(repository.completed)
         assertEquals(1, repository.setCompletedCalls)
-        assertEquals(OnboardingEffect.NavigateToAuth, viewModel.effects.first())
+        assertEquals(OnboardingEffect.NavigateToMain, viewModel.effects.first())
     }
 
     @Test
@@ -71,6 +71,6 @@ class OnboardingViewModelTest {
 
         assertTrue(viewModel.state.value.isCompleted)
         assertEquals(1, repository.setCompletedCalls)
-        assertEquals(OnboardingEffect.NavigateToAuth, viewModel.effects.first())
+        assertEquals(OnboardingEffect.NavigateToMain, viewModel.effects.first())
     }
 }

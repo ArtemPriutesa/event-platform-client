@@ -22,8 +22,10 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -33,6 +35,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
@@ -61,6 +64,7 @@ import androidx.window.core.layout.WindowSizeClass
 import eventplatform.shared.generated.resources.Res
 import eventplatform.shared.generated.resources.app_name
 import eventplatform.shared.generated.resources.app_tagline
+import eventplatform.shared.generated.resources.auth_continue_as_guest
 import eventplatform.shared.generated.resources.auth_create_account
 import eventplatform.shared.generated.resources.auth_email_label
 import eventplatform.shared.generated.resources.auth_email_or_username_label
@@ -93,6 +97,8 @@ import ua.education.eventplatform.presentation.utils.rememberAppWindowSizeInfo
 fun AuthScreen(
     state: AuthState,
     onIntent: (AuthIntent) -> Unit,
+    promptMessage: String? = null,
+    onContinueAsGuest: (() -> Unit)? = null,
     windowSizeClass: WindowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
 ) {
     val passwordFocusRequester = remember { FocusRequester() }
@@ -107,6 +113,8 @@ fun AuthScreen(
                     state = state,
                     passwordFocusRequester = passwordFocusRequester,
                     onIntent = onIntent,
+                    promptMessage = promptMessage,
+                    onContinueAsGuest = onContinueAsGuest,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
@@ -117,6 +125,8 @@ fun AuthScreen(
                     state = state,
                     passwordFocusRequester = passwordFocusRequester,
                     onIntent = onIntent,
+                    promptMessage = promptMessage,
+                    onContinueAsGuest = onContinueAsGuest,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
@@ -127,6 +137,8 @@ fun AuthScreen(
                     state = state,
                     passwordFocusRequester = passwordFocusRequester,
                     onIntent = onIntent,
+                    promptMessage = promptMessage,
+                    onContinueAsGuest = onContinueAsGuest,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
@@ -137,6 +149,8 @@ fun AuthScreen(
                     state = state,
                     passwordFocusRequester = passwordFocusRequester,
                     onIntent = onIntent,
+                    promptMessage = promptMessage,
+                    onContinueAsGuest = onContinueAsGuest,
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(innerPadding)
@@ -155,6 +169,8 @@ private fun AuthExpandedLayout(
     state: AuthState,
     passwordFocusRequester: FocusRequester,
     onIntent: (AuthIntent) -> Unit,
+    promptMessage: String?,
+    onContinueAsGuest: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
@@ -259,7 +275,9 @@ private fun AuthExpandedLayout(
                 AuthFormContent(
                     state = state,
                     passwordFocusRequester = passwordFocusRequester,
-                    onIntent = onIntent
+                    onIntent = onIntent,
+                    promptMessage = promptMessage,
+                    onContinueAsGuest = onContinueAsGuest
                 )
             }
         }
@@ -275,6 +293,8 @@ private fun AuthMediumLayout(
     state: AuthState,
     passwordFocusRequester: FocusRequester,
     onIntent: (AuthIntent) -> Unit,
+    promptMessage: String?,
+    onContinueAsGuest: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
@@ -315,7 +335,9 @@ private fun AuthMediumLayout(
             AuthFormContent(
                 state = state,
                 passwordFocusRequester = passwordFocusRequester,
-                onIntent = onIntent
+                onIntent = onIntent,
+                promptMessage = promptMessage,
+                onContinueAsGuest = onContinueAsGuest
             )
         }
     }
@@ -330,6 +352,8 @@ private fun AuthCompactHeightLayout(
     state: AuthState,
     passwordFocusRequester: FocusRequester,
     onIntent: (AuthIntent) -> Unit,
+    promptMessage: String?,
+    onContinueAsGuest: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
@@ -384,6 +408,8 @@ private fun AuthCompactHeightLayout(
                 state = state,
                 passwordFocusRequester = passwordFocusRequester,
                 onIntent = onIntent,
+                promptMessage = promptMessage,
+                onContinueAsGuest = onContinueAsGuest,
                 compactSpacing = true
             )
         }
@@ -398,6 +424,8 @@ private fun AuthCompactLayout(
     state: AuthState,
     passwordFocusRequester: FocusRequester,
     onIntent: (AuthIntent) -> Unit,
+    promptMessage: String?,
+    onContinueAsGuest: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -416,7 +444,9 @@ private fun AuthCompactLayout(
             AuthFormContent(
                 state = state,
                 passwordFocusRequester = passwordFocusRequester,
-                onIntent = onIntent
+                onIntent = onIntent,
+                promptMessage = promptMessage,
+                onContinueAsGuest = onContinueAsGuest
             )
         }
     }
@@ -430,6 +460,8 @@ private fun AuthFormContent(
     state: AuthState,
     passwordFocusRequester: FocusRequester,
     onIntent: (AuthIntent) -> Unit,
+    promptMessage: String? = null,
+    onContinueAsGuest: (() -> Unit)? = null,
     compactSpacing: Boolean = false
 ) {
     val isRegistering = state.isRegistering
@@ -441,6 +473,33 @@ private fun AuthFormContent(
         fontWeight = FontWeight.Bold,
         color = colors.onBackground
     )
+
+    if (!promptMessage.isNullOrBlank()) {
+        Spacer(Modifier.height(if (compactSpacing) 10.dp else 14.dp))
+        Surface(
+            color = colors.primaryContainer.copy(alpha = 0.7f),
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Info,
+                    contentDescription = null,
+                    tint = colors.onPrimaryContainer,
+                    modifier = Modifier.size(18.dp)
+                )
+                Text(
+                    text = promptMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onPrimaryContainer
+                )
+            }
+        }
+    }
 
     Spacer(Modifier.height(if (compactSpacing) 12.dp else 24.dp))
 
@@ -507,6 +566,28 @@ private fun AuthFormContent(
                 stringResource(if (isRegistering) Res.string.auth_tab_login else Res.string.auth_tab_register),
                 color = colors.secondary,
                 fontWeight = FontWeight.SemiBold
+            )
+        }
+    }
+
+    if (onContinueAsGuest != null) {
+        Spacer(Modifier.height(if (compactSpacing) 4.dp else 8.dp))
+        OutlinedButton(
+            onClick = onContinueAsGuest,
+            shape = RoundedCornerShape(50),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(if (compactSpacing) 44.dp else 48.dp)
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = stringResource(Res.string.auth_continue_as_guest),
+                style = MaterialTheme.typography.labelLarge
             )
         }
     }

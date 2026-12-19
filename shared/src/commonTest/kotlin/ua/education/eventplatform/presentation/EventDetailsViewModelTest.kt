@@ -42,13 +42,14 @@ class EventDetailsViewModelTest {
         catalogRepo: FakeEventCatalogRepository,
         ticketingRepo: FakeTicketingRepository,
         reviewsRepo: FakeEventReviewsRepository,
-        savedRepo: FakeSavedTicketRepository
+        savedRepo: FakeSavedTicketRepository,
+        authRepo: FakeAuthRepository = FakeAuthRepository(UserAccessProfile(userId = "user-1", isAuthenticated = true))
     ): EventDetailsViewModel = EventDetailsViewModel(
         catalogRepository = catalogRepo,
         ticketingRepository = ticketingRepo,
         reviewsRepository = reviewsRepo,
-        observeSavedEventIds = ObserveSavedEventIdsUseCase(savedRepo),
-        toggleSavedTicket = ToggleSavedTicketUseCase(savedRepo)
+        observeSavedEventIds = ObserveSavedEventIdsUseCase(savedRepo, authRepo),
+        toggleSavedTicket = ToggleSavedTicketUseCase(savedRepo, authRepo)
     )
 
     @Test

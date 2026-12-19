@@ -47,9 +47,13 @@ data class UserAccessProfile(
 
     // === EventCatalog.Api ===
 
-    /** GET /api/events, /api/events/{id}, /api/categories, /api/organizers, /api/tags */
+    /** GET /api/events, /api/events/{id}, /api/categories, /api/organizers, /api/tags — public for guests */
     val canBrowseCatalog: Boolean
-        get() = hasPermission(AppPermission.PRODUCTS_READ)
+        get() = !isAuthenticated || hasPermission(AppPermission.PRODUCTS_READ)
+
+    /** Local offline storage (Room / Settings saved tickets) requires authentication */
+    val canUseLocalStorage: Boolean
+        get() = isAuthenticated
 
     /** POST /api/events — requires products.write AND Admin role */
     val canCreateEvent: Boolean
@@ -144,7 +148,7 @@ data class UserAccessProfile(
     val displayName: String
         get() = userName?.takeIf { it.isNotBlank() }
             ?: email?.substringBefore('@')?.takeIf { it.isNotBlank() }
-            ?: "Користувач"
+            ?: if (isAuthenticated) "Користувач" else "Гість"
 
     companion object {
         val Anonymous = UserAccessProfile()

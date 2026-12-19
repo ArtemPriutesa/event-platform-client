@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.Edit
@@ -81,6 +82,7 @@ fun EventDetailsScreen(
     onOpenReviews: (eventPublicId: String, eventTitle: String) -> Unit = { _, _ -> },
     onManageTicketTypes: (eventPublicId: String, eventTitle: String) -> Unit = { _, _ -> },
     onCategoryClick: (categoryId: Long, categoryName: String) -> Unit = { _, _ -> },
+    onRequireAuth: (String) -> Unit = {},
     viewModel: EventDetailsViewModel = koinViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -110,13 +112,21 @@ fun EventDetailsScreen(
                 isSaved = currentEvent != null && currentEvent.id in state.savedEventIds,
                 canManageThisEvent = canManageThisEvent,
                 onBackClick = onBackClick,
-                onToggleSaved = viewModel::toggleSaved,
+                onToggleSaved = {
+                    if (accessProfile.canUseLocalStorage) {
+                        viewModel.toggleSaved()
+                    } else {
+                        onRequireAuth("Увійдіть в акаунт, щоб зберігати події в локальному сховищі")
+                    }
+                },
                 onEditClick = { onEditEvent(eventId) }
             )
         },
         bottomBar = {
             // Sticky Bottom Booking Bar on Mobile/Compact
-            if (!isExpanded && currentEvent != null && accessProfile.canBookTickets) {
+            val canShowBookingBar = !isExpanded && (accessProfile.canBookTickets || !accessProfile.isAuthenticated)
+            if (canShowBookingBar && currentEvent != null) {
+                val requiresSignIn = !accessProfile.isAuthenticated
                 Surface(
                     color = scheme.surfaceContainerLow,
                     modifier = Modifier.fillMaxWidth()
@@ -133,12 +143,17 @@ fun EventDetailsScreen(
                         ) {
                             Column {
                                 Text(
-                                    text = if (selectedTicketType != null) "Від" else "Квитки",
+                                    text = when {
+                                        selectedTicketType != null -> "Від"
+                                        requiresSignIn -> "Замовлення"
+                                        else -> "Квитки"
+                                    },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = scheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = selectedTicketType?.let { formatMoney(it.price, it.currency) } ?: "Деталі",
+                                    text = selectedTicketType?.let { formatMoney(it.price, it.currency) }
+                                        ?: if (requiresSignIn) "Потрібен вхід" else "Деталі",
                                     style = MaterialTheme.typography.titleLarge,
                                     color = scheme.onSurface
                                 )
@@ -155,7 +170,7 @@ fun EventDetailsScreen(
                                     .height(44.dp)
                             ) {
                                 Text(
-                                    text = "Забронювати квиток",
+                                    text = if (requiresSignIn) "Увійти та замовити" else "Забронювати квиток",
                                     style = MaterialTheme.typography.labelLarge
                                 )
                             }
@@ -542,7 +557,11 @@ private fun DesktopEventDetailsBody(
 
                     if (ticketTypes.isEmpty()) {
                         Text(
-                            text = "Перевірте доступність типів квитків на сторінці бронювання.",
+                            text = if (!accessProfile.isAuthenticated) {
+                                "Авторизуйтесь, щоб переглянути доступні типи квитків та оформити замовлення."
+                            } else {
+                                "Перевірте доступність типів квитків на сторінці бронювання."
+                            },
                             style = MaterialTheme.typography.bodyMedium,
                             color = scheme.onSurfaceVariant
                         )
@@ -577,7 +596,8 @@ private fun DesktopEventDetailsBody(
                         )
                     }
 
-                    if (accessProfile.canBookTickets) {
+                    if (accessProfile.canBookTickets || !accessProfile.isAuthenticated) {
+                        val requiresSignIn = !accessProfile.isAuthenticated
                         Button(
                             onClick = onBookTickets,
                             shape = RoundedCornerShape(12.dp),
@@ -590,13 +610,13 @@ private fun DesktopEventDetailsBody(
                                 .height(48.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.ConfirmationNumber,
+                                imageVector = if (requiresSignIn) Icons.AutoMirrored.Filled.Login else Icons.Default.ConfirmationNumber,
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Забронювати квиток",
+                                text = if (requiresSignIn) "Увійти та забронювати" else "Забронювати квиток",
                                 style = MaterialTheme.typography.labelLarge
                             )
                         }

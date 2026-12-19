@@ -14,6 +14,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -32,15 +33,18 @@ fun RequireAccess(
     requiredDescription: String,
     accessProfile: UserAccessProfile,
     onBackClick: () -> Unit,
+    onSignInClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
     if (isAllowed) {
         content()
     } else {
         AccessDeniedScreen(
+            isAuthenticated = accessProfile.isAuthenticated,
             requiredDescription = requiredDescription,
             currentRoleLabel = accessProfile.primaryRoleLabel,
-            onBackClick = onBackClick
+            onBackClick = onBackClick,
+            onSignInClick = onSignInClick
         )
     }
 }
@@ -48,14 +52,21 @@ fun RequireAccess(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccessDeniedScreen(
+    isAuthenticated: Boolean = true,
     requiredDescription: String,
     currentRoleLabel: String,
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    onSignInClick: (() -> Unit)? = null
 ) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Доступ обмежено", fontWeight = FontWeight.Bold) },
+                title = {
+                    Text(
+                        text = if (isAuthenticated) "Доступ обмежено" else "Потрібна авторизація",
+                        fontWeight = FontWeight.Bold
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = onBackClick) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
@@ -76,7 +87,11 @@ fun AccessDeniedScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
         ) {
             Text(
-                text = "Ця сторінка недоступна.",
+                text = if (isAuthenticated) {
+                    "Ця сторінка недоступна."
+                } else {
+                    "Увійдіть в акаунт, щоб продовжити"
+                },
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center
@@ -88,17 +103,38 @@ fun AccessDeniedScreen(
                 textAlign = TextAlign.Center
             )
             Text(
-                text = "Необхідний доступ: $requiredDescription",
+                text = if (isAuthenticated) {
+                    "Необхідний доступ: $requiredDescription"
+                } else {
+                    requiredDescription
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
-            Button(
-                onClick = onBackClick,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp)
-            ) {
-                Text("Повернутися", fontWeight = FontWeight.SemiBold)
+            if (!isAuthenticated && onSignInClick != null) {
+                Button(
+                    onClick = onSignInClick,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp)
+                ) {
+                    Text("Увійти / Зареєструватися", fontWeight = FontWeight.SemiBold)
+                }
+                OutlinedButton(
+                    onClick = onBackClick,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                ) {
+                    Text("Повернутися", fontWeight = FontWeight.SemiBold)
+                }
+            } else {
+                Button(
+                    onClick = onBackClick,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(48.dp)
+                ) {
+                    Text("Повернутися", fontWeight = FontWeight.SemiBold)
+                }
             }
         }
     }

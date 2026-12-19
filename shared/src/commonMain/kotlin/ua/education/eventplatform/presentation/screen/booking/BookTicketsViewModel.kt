@@ -111,6 +111,11 @@ class BookTicketsViewModel(
     fun consumeCreatedReservation() = _uiState.update { it.copy(createdReservationId = null) }
 
     fun submitReservation(accessProfile: UserAccessProfile) {
+        if (!accessProfile.isAuthenticated || !accessProfile.canBookTickets) {
+            _uiState.update { it.copy(error = "Для оформлення замовлення необхідна авторизація.") }
+            return
+        }
+
         val state = _uiState.value
         val items = state.quantities.entries
             .filter { it.value > 0 }

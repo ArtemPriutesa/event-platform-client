@@ -19,4 +19,4 @@ actual val platformModule: Module = module {
     single<SavedTicketRepository> { RoomSavedTicketRepository(get()) }
 }
 
-actual val platformApiBaseUrl: String = "http://192.168.31.236:5000/"
+actual val platformApiBaseUrl: String = "http://127.0.0.1:5000/"

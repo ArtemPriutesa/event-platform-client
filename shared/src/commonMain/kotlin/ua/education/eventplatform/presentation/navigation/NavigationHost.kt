@@ -4,6 +4,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
@@ -76,6 +79,8 @@ fun NavigationHost() {
     val isUserAuthenticated: IsUserAuthenticatedUseCase = koinInject()
     val observeUserAccess: ObserveUserAccessUseCase = koinInject()
     val accessProfile by observeUserAccess().collectAsState()
+    var authPromptReason by remember { mutableStateOf<String?>(null) }
+    var pendingAuthRoute by remember { mutableStateOf<Screen?>(null) }
 
     val navigateBack: () -> Unit = {
         if (backStack.size > 1) {
@@ -85,18 +90,44 @@ fun NavigationHost() {
         }
     }
 
+    val requestAuth: (String?, Screen?) -> Unit = { reason, nextRoute ->
+        authPromptReason = reason
+        pendingAuthRoute = nextRoute
+        if (backStack.lastOrNull() != Screen.Auth) {
+            backStack.add(Screen.Auth)
+        }
+    }
+
+    val dismissAuth: () -> Unit = {
+        authPromptReason = null
+        pendingAuthRoute = null
+        if (backStack.size > 1) {
+            backStack.removeLastOrNull()
+        } else {
+            backStack.replaceRoot(defaultMainTab(observeUserAccess().value))
+        }
+    }
+
     NavDisplay(
         backStack = backStack,
-        onBack = { if (backStack.size > 1) backStack.removeLastOrNull() },
+        onBack = {
+            if (backStack.lastOrNull() == Screen.Auth) {
+                dismissAuth()
+            } else if (backStack.size > 1) {
+                backStack.removeLastOrNull()
+            }
+        },
         entryProvider = entryProvider {
             entry<Screen.Splash> {
                 SplashScreen(
                     onSplashFinished = {
+                        // Sync stored session if tokens exist; guests proceed directly to catalog
+                        isUserAuthenticated()
                         backStack.replaceRoot(
-                            when {
-                                !isOnboardingCompleted() -> Screen.Onboarding
-                                isUserAuthenticated() -> defaultMainTab(observeUserAccess().value)
-                                else -> Screen.Auth
+                            if (!isOnboardingCompleted()) {
+                                Screen.Onboarding
+                            } else {
+                                defaultMainTab(observeUserAccess().value)
                             }
                         )
                     }
@@ -109,7 +140,8 @@ fun NavigationHost() {
                 LaunchedEffect(onboardingViewModel) {
                     onboardingViewModel.effects.collect { effect ->
                         when (effect) {
-                            OnboardingEffect.NavigateToAuth -> backStack.replaceRoot(Screen.Auth)
+                            OnboardingEffect.NavigateToMain ->
+                                backStack.replaceRoot(defaultMainTab(observeUserAccess().value))
                         }
                     }
                 }
@@ -123,21 +155,47 @@ fun NavigationHost() {
                 LaunchedEffect(authViewModel) {
                     authViewModel.effects.collect { effect ->
                         when (effect) {
-                            AuthEffect.NavigateToMain -> backStack.replaceRoot(defaultMainTab(observeUserAccess().value))
+                            AuthEffect.NavigateToMain -> {
+                                val targetRoute = pendingAuthRoute
+                                authPromptReason = null
+                                pendingAuthRoute = null
+                                if (targetRoute != null) {
+                                    if (backStack.lastOrNull() == Screen.Auth) {
+                                        backStack.removeLastOrNull()
+                                    }
+                                    if (backStack.isEmpty()) {
+                                        backStack.add(defaultMainTab(observeUserAccess().value))
+                                    }
+                                    backStack.add(targetRoute)
+                                } else if (backStack.size > 1) {
+                                    backStack.removeLastOrNull()
+                                } else {
+                                    backStack.replaceRoot(defaultMainTab(observeUserAccess().value))
+                                }
+                            }
                             AuthEffect.NavigateToAuth -> backStack.replaceRoot(Screen.Auth)
                             is AuthEffect.ShowError -> Unit // Shown inline via state.authError
                         }
                     }
                 }
 
-                AuthScreen(state = state, onIntent = authViewModel::onIntent)
+                AuthScreen(
+                    state = state,
+                    onIntent = authViewModel::onIntent,
+                    promptMessage = authPromptReason,
+                    onContinueAsGuest = dismissAuth
+                )
             }
             val renderMainTab: @Composable (MainTab) -> Unit = { tab ->
                 val authViewModel = koinViewModel<AuthViewModel>()
                 LaunchedEffect(authViewModel) {
                     authViewModel.effects.collect { effect ->
                         when (effect) {
-                            AuthEffect.NavigateToAuth -> backStack.replaceRoot(Screen.Auth)
+                            AuthEffect.NavigateToAuth -> {
+                                authPromptReason = null
+                                pendingAuthRoute = null
+                                backStack.replaceRoot(defaultMainTab(observeUserAccess().value))
+                            }
                             AuthEffect.NavigateToMain -> backStack.replaceRoot(defaultMainTab(observeUserAccess().value))
                             is AuthEffect.ShowError -> Unit
                         }
@@ -173,7 +231,10 @@ fun NavigationHost() {
                     onNavigateToUsersManagement = {
                         backStack.add(Screen.UsersManagement)
                     },
-                    onNavigateToAuth = { authViewModel.onIntent(AuthIntent.Logout) }
+                    onRequireAuth = { reason ->
+                        requestAuth(reason, null)
+                    },
+                    onLogoutClick = { authViewModel.onIntent(AuthIntent.Logout) }
                 )
             }
 
@@ -191,7 +252,8 @@ fun NavigationHost() {
                     isAllowed = accessProfile.canBrowseCatalog,
                     requiredDescription = "Право products.read (GET /api/events/{id})",
                     accessProfile = accessProfile,
-                    onBackClick = navigateBack
+                    onBackClick = navigateBack,
+                    onSignInClick = { requestAuth(null, null) }
                 ) {
                     EventDetailsScreen(
                         eventId = route.eventId,
@@ -201,7 +263,15 @@ fun NavigationHost() {
                             backStack.add(Screen.EditEvent(eventId))
                         },
                         onBookTickets = { eventId, eventPublicId, eventTitle ->
-                            backStack.add(Screen.BookTickets(eventId, eventPublicId, eventTitle))
+                            val bookingRoute = Screen.BookTickets(eventId, eventPublicId, eventTitle)
+                            if (accessProfile.isAuthenticated) {
+                                backStack.add(bookingRoute)
+                            } else {
+                                requestAuth(
+                                    "Увійдіть або зареєструйтесь, щоб оформити замовлення",
+                                    bookingRoute
+                                )
+                            }
                         },
                         onOpenReviews = { eventPublicId, eventTitle ->
                             backStack.add(Screen.EventReviews(eventPublicId, eventTitle))
@@ -211,6 +281,9 @@ fun NavigationHost() {
                         },
                         onCategoryClick = { categoryId, categoryName ->
                             backStack.add(Screen.CategoryEvents(categoryId, categoryName))
+                        },
+                        onRequireAuth = { reason ->
+                            requestAuth(reason, null)
                         }
                     )
                 }
@@ -221,14 +294,19 @@ fun NavigationHost() {
                     isAllowed = accessProfile.canBrowseCatalog,
                     requiredDescription = "Право products.read (GET /api/events)",
                     accessProfile = accessProfile,
-                    onBackClick = navigateBack
+                    onBackClick = navigateBack,
+                    onSignInClick = { requestAuth(null, null) }
                 ) {
                     CategoryEventsScreen(
                         categoryId = route.categoryId,
                         categoryName = route.categoryName,
+                        accessProfile = accessProfile,
                         onBackClick = navigateBack,
                         onEventClick = { eventId ->
                             backStack.add(Screen.EventDetails(eventId))
+                        },
+                        onRequireAuth = { reason ->
+                            requestAuth(reason, null)
                         }
                     )
                 }
@@ -270,9 +348,16 @@ fun NavigationHost() {
             entry<Screen.BookTickets> { route ->
                 RequireAccess(
                     isAllowed = accessProfile.canBookTickets,
-                    requiredDescription = "Право orders.write (POST /api/reservations)",
+                    requiredDescription = if (accessProfile.isAuthenticated) {
+                        "Право orders.write (POST /api/reservations)"
+                    } else {
+                        "Для оформлення замовлення необхідно увійти в акаунт."
+                    },
                     accessProfile = accessProfile,
-                    onBackClick = navigateBack
+                    onBackClick = navigateBack,
+                    onSignInClick = {
+                        requestAuth("Увійдіть або зареєструйтесь, щоб оформити замовлення", null)
+                    }
                 ) {
                     BookTicketsScreen(
                         eventId = route.eventId,
@@ -293,9 +378,16 @@ fun NavigationHost() {
             entry<Screen.OrderDetails> { route ->
                 RequireAccess(
                     isAllowed = accessProfile.canViewOrders,
-                    requiredDescription = "Право orders.read (GET /api/reservations/{id})",
+                    requiredDescription = if (accessProfile.isAuthenticated) {
+                        "Право orders.read (GET /api/reservations/{id})"
+                    } else {
+                        "Для перегляду замовлень необхідно увійти в акаунт."
+                    },
                     accessProfile = accessProfile,
-                    onBackClick = navigateBack
+                    onBackClick = navigateBack,
+                    onSignInClick = {
+                        requestAuth("Увійдіть в акаунт для перегляду замовлень", null)
+                    }
                 ) {
                     OrderDetailsScreen(
                         orderId = route.orderId,
@@ -314,10 +406,17 @@ fun NavigationHost() {
             // === Квитки та валідація (Ticketing.Api) ===
             entry<Screen.TicketDetails> { route ->
                 RequireAccess(
-                    isAllowed = accessProfile.canViewOrders,
-                    requiredDescription = "Право orders.read",
+                    isAllowed = accessProfile.canViewOrders && accessProfile.canUseLocalStorage,
+                    requiredDescription = if (accessProfile.isAuthenticated) {
+                        "Право orders.read"
+                    } else {
+                        "Для перегляду квитків та локального сховища необхідно увійти в акаунт."
+                    },
                     accessProfile = accessProfile,
-                    onBackClick = navigateBack
+                    onBackClick = navigateBack,
+                    onSignInClick = {
+                        requestAuth("Увійдіть в акаунт для доступу до квитків та локального сховища", null)
+                    }
                 ) {
                     TicketDetailsScreen(
                         ticketPublicId = route.ticketPublicId,

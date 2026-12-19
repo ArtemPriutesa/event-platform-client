@@ -11,6 +11,7 @@ import kotlinx.coroutines.test.setMain
 import ua.education.eventplatform.data.utils.Result
 import ua.education.eventplatform.domain.model.CatalogCategory
 import ua.education.eventplatform.domain.model.EventsPage
+import ua.education.eventplatform.domain.model.UserAccessProfile
 import ua.education.eventplatform.domain.usecase.catalog.GetCategoriesUseCase
 import ua.education.eventplatform.domain.usecase.catalog.GetEventsPageUseCase
 import ua.education.eventplatform.domain.usecase.tickets.ObserveSavedEventIdsUseCase
@@ -41,12 +42,13 @@ class SearchViewModelTest {
 
     private fun createViewModel(
         catalogRepo: FakeEventCatalogRepository,
-        savedRepo: FakeSavedTicketRepository
+        savedRepo: FakeSavedTicketRepository,
+        authRepo: FakeAuthRepository = FakeAuthRepository(UserAccessProfile(userId = "user-1", isAuthenticated = true))
     ): SearchViewModel = SearchViewModel(
         getEventsPage = GetEventsPageUseCase(catalogRepo),
         getCategories = GetCategoriesUseCase(catalogRepo),
-        observeSavedEventIds = ObserveSavedEventIdsUseCase(savedRepo),
-        toggleSavedTicket = ToggleSavedTicketUseCase(savedRepo)
+        observeSavedEventIds = ObserveSavedEventIdsUseCase(savedRepo, authRepo),
+        toggleSavedTicket = ToggleSavedTicketUseCase(savedRepo, authRepo)
     )
 
     @Test

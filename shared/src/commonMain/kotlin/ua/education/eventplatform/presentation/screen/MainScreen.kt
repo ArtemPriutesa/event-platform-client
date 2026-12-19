@@ -19,12 +19,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Login
 import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.ConfirmationNumber
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.LocalActivity
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.AdminPanelSettings
@@ -32,6 +34,8 @@ import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LocalActivity
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,10 +49,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.widthIn
 import ua.education.eventplatform.domain.model.UserAccessProfile
 import ua.education.eventplatform.presentation.components.NocturneCircleIconButton
+import ua.education.eventplatform.presentation.components.NocturneSurfaceCard
 import ua.education.eventplatform.presentation.navigation.MainTab
 import ua.education.eventplatform.presentation.screen.main.HomeScreen
 import ua.education.eventplatform.presentation.screen.main.ProfileScreen
@@ -64,7 +71,7 @@ fun allowedMainTabs(accessProfile: UserAccessProfile): List<MainTab> {
             add(MainTab.Home)
             add(MainTab.Search)
         }
-        if (accessProfile.canViewOrders) {
+        if (accessProfile.canViewOrders || !accessProfile.isAuthenticated) {
             add(MainTab.Tickets)
         }
         if (accessProfile.canAccessManagement) {
@@ -107,7 +114,8 @@ fun MainScreen(
     onNavigateToScanner: () -> Unit,
     onNavigateToPayments: () -> Unit,
     onNavigateToUsersManagement: () -> Unit,
-    onNavigateToAuth: () -> Unit
+    onRequireAuth: (String?) -> Unit,
+    onLogoutClick: () -> Unit
 ) {
     val visibleTabs = allowedMainTabs(accessProfile)
     val effectiveTab = if (currentTab in visibleTabs) currentTab else defaultMainTab(accessProfile)
@@ -121,19 +129,29 @@ fun MainScreen(
                 accessProfile = accessProfile,
                 onEventClick = onNavigateToEventDetails,
                 onCategoryClick = onNavigateToCategory,
-                onCreateEventClick = onNavigateToCreateEvent
+                onCreateEventClick = onNavigateToCreateEvent,
+                onRequireAuth = onRequireAuth
             )
             is MainTab.Search -> SearchScreen(
                 accessProfile = accessProfile,
                 onEventClick = onNavigateToEventDetails,
-                onCategoryClick = onNavigateToCategory
+                onCategoryClick = onNavigateToCategory,
+                onRequireAuth = onRequireAuth
             )
-            is MainTab.Tickets -> TicketsScreen(
-                accessProfile = accessProfile,
-                onTicketClick = onNavigateToTicketDetails,
-                onOrderClick = onNavigateToOrderDetails,
-                onScanClick = onNavigateToScanner
-            )
+            is MainTab.Tickets -> if (accessProfile.isAuthenticated && accessProfile.canViewOrders) {
+                TicketsScreen(
+                    accessProfile = accessProfile,
+                    onTicketClick = onNavigateToTicketDetails,
+                    onOrderClick = onNavigateToOrderDetails,
+                    onScanClick = onNavigateToScanner
+                )
+            } else {
+                GuestTicketsAuthGate(
+                    onSignInClick = {
+                        onRequireAuth("Увійдіть в акаунт для доступу до замовлень та локального сховища")
+                    }
+                )
+            }
             is MainTab.Management -> ManagementScreen(
                 accessProfile = accessProfile,
                 onCreateEventClick = onNavigateToCreateEvent,
@@ -149,7 +167,8 @@ fun MainScreen(
                 onOrdersClick = { onTabSelected(MainTab.Tickets) },
                 onPaymentsClick = onNavigateToPayments,
                 onUsersManagementClick = onNavigateToUsersManagement,
-                onLogoutClick = onNavigateToAuth
+                onSignInClick = { onRequireAuth(null) },
+                onLogoutClick = onLogoutClick
             )
         }
     }
@@ -349,6 +368,85 @@ private fun NocturneBottomNavigationBar(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GuestTicketsAuthGate(
+    onSignInClick: () -> Unit
+) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(scheme.background)
+            .statusBarsPadding()
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        NocturneSurfaceCard(
+            modifier = Modifier
+                .fillMaxWidth()
+                .widthIn(max = 460.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .background(scheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Lock,
+                        contentDescription = null,
+                        tint = scheme.onPrimaryContainer,
+                        modifier = Modifier.size(30.dp)
+                    )
+                }
+                Text(
+                    text = "Потрібна авторизація",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = scheme.onSurface,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = "Увійдіть або створіть акаунт, щоб оформлювати замовлення, переглядати куплені квитки та користуватися локальним сховищем збережених подій.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Button(
+                    onClick = onSignInClick,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = scheme.primary,
+                        contentColor = scheme.onPrimary
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.Login,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Увійти / Зареєструватися",
+                        style = MaterialTheme.typography.labelLarge
+                    )
                 }
             }
         }
